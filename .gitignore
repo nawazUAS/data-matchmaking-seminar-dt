@@ -17,3 +17,5 @@ __pycache__/
 
 # Lokaler Embedding-Cache und Testcache
 .cache/
+.vercel
+.env*

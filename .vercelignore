@@ -1,0 +1,8 @@
+# Nicht deployen: interne Interviews (Bundesbank-intern), Tests, Doku, lokale Umgebungen
+context/
+docs/
+tests/
+.bob/
+.venv/
+.cache/
+.env*
