@@ -1,0 +1,125 @@
+"""BM25, Filter, regelbasierte Anforderungsableitung (Fallback)."""
+
+from __future__ import annotations
+
+import math
+
+import pytest
+
+from backend.core.models import HERKUNFT_ABGELEITET, HERKUNFT_ERGAENZT, HERKUNFT_UNBEKANNT, Field
+from backend.core.question_analysis import (
+    analyze_question,
+    apply_user_input,
+    build_query_terms,
+    extract_period,
+    open_questions,
+)
+from backend.core.recommendation import find_indistinguishable
+from backend.core.search import BM25, Filters, Searcher, normalize_token
+
+FRAGE = ("Wie wirkt sich die Verschuldung von Unternehmen auf die Kreditvergabe der Banken in Deutschland "
+         "zwischen 2010 und 2020 aus?")
+
+
+# --------------------------------------------------------------------------- BM25
+def test_bm25_prefers_rarer_and_more_frequent_terms():
+    docs = [["kredit", "bank"], ["bilanz", "unternehmen"], ["kredit", "kredit", "kredit", "bank"], ["x"]]
+    bm = BM25(docs)
+    assert bm.score(["kredit"], 2) > bm.score(["kredit"], 0) > 0
+    assert bm.score(["kredit"], 1) == 0
+    assert bm.score(["unbekannt"], 0) == 0
+    assert all(v >= 0 for v in bm.idf.values()) and all(math.isfinite(v) for v in bm.idf.values())
+
+
+def test_bm25_empty_collection_does_not_crash():
+    bm = BM25([])
+    assert bm.n == 0 and bm.avgdl == 0.0
+
+
+def test_normalize_token():
+    assert normalize_token("Banks") == "bank"
+    assert normalize_token("loss") == "loss"
+    assert normalize_token("gas") == "gas"
+
+
+def test_search_is_reproducible(searcher):
+    q = ["credit", "bank", "enterprise"]
+    a = searcher.search(q)
+    b = searcher.search(q)
+    assert [(h.abbreviation, h.rank) for h in a.hits] == [(h.abbreviation, h.rank) for h in b.hits]
+
+
+def test_datasets_without_hit_are_listed_not_dropped(catalog, searcher):
+    r = searcher.search(["credit", "bank"])
+    namen = {h.abbreviation for h in r.hits} | set(r.unmatched) | set(r.excluded)
+    assert namen == {d.abbreviation for d in catalog.datasets}
+    assert r.unmatched  # nicht alles trifft
+
+
+def test_search_empty_query_returns_no_hits(searcher):
+    r = searcher.search([])
+    assert r.hits == [] and len(r.unmatched) == 34
+
+
+def test_filters_exclude_with_reason(searcher):
+    f = Filters(periodicities={"Daily"})
+    r = searcher.search(["credit", "bank", "securities", "market"], f)
+    assert r.excluded
+    assert all("Periodizität" in g for g in r.excluded.values())
+    assert all(searcher.catalog[h.abbreviation].periodicity == "Daily" for h in r.hits)
+
+
+def test_filter_inactive_by_default():
+    assert not Filters().active()
+    assert Filters(categories={"Bank"}).active()
+
+
+# --------------------------------------------------------------------------- Anforderungen
+def test_analyze_question_marks_origin_and_unknowns():
+    req = analyze_question(FRAGE)
+    assert req.period.value == (2010, 2020) and req.period.origin == HERKUNFT_ABGELEITET
+    assert req.region.known and req.units.known
+    assert req.frequency.origin == HERKUNFT_UNBEKANNT and not req.frequency.known
+    assert any("zeitliche Auflösung" in q for q in open_questions(req))
+
+
+def test_apply_user_input_sets_origin_and_reset():
+    req = analyze_question(FRAGE)
+    apply_user_input(req, frequency=["Quarterly"], region=[])
+    assert req.frequency.origin == HERKUNFT_ERGAENZT
+    assert not req.region.known and req.region.origin == HERKUNFT_UNBEKANNT
+
+
+def test_apply_user_input_unchanged_value_keeps_derived_origin():
+    req = analyze_question(FRAGE)
+    apply_user_input(req, period=req.period.value)
+    assert req.period.origin == HERKUNFT_ABGELEITET
+
+
+def test_apply_user_input_rejects_unknown_field():
+    with pytest.raises(ValueError):
+        apply_user_input(analyze_question(FRAGE), nonsense=1)
+
+
+def test_extract_period_variants():
+    assert extract_period("2010 bis 2020").value == (2010, 2020)
+    assert extract_period("seit 2015").value == (2015, None)
+    assert extract_period("im Jahr 2012").value == (2012, 2012)
+    assert not extract_period("keine Jahreszahl").known
+    assert not extract_period("In den 1920er Jahren").known
+
+
+def test_empty_question_gives_nothing_known_and_no_terms():
+    req = analyze_question("   ")
+    assert not any(getattr(req, n).known for n in ("topics", "variables", "units", "period", "frequency", "region"))
+    assert build_query_terms(req) == []
+
+
+# --------------------------------------------------------------------------- Katalog-Hilfen
+def test_indistinguishable_bista_variants_are_detected(catalog):
+    paare = {tuple(sorted(p)) for p in find_indistinguishable(catalog)}
+    assert ("BISTA-DOM", "BISTA-MOF") in paare
+
+
+def test_field_known_property():
+    assert not Field().known and not Field([]).known and Field(["x"]).known
