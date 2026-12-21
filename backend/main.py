@@ -16,12 +16,22 @@ from .container import Services, build_services
 log = logging.getLogger("matchmaking")
 
 # Eigener Ursprung für alles; keine externen Ressourcen (Schriften, Skripte, Bilder).
-CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
-       "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+CSP = (
+    "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
+    "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+)
 
 
-def create_app(settings: Settings | None = None, services: Services | None = None) -> FastAPI:
-    app = FastAPI(title="Data Matchmaking", version="2.0.0", docs_url=None, redoc_url=None, openapi_url=None)
+def create_app(
+    settings: Settings | None = None, services: Services | None = None
+) -> FastAPI:
+    app = FastAPI(
+        title="Data Matchmaking",
+        version="2.0.0",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
     app.state.services = services or build_services(settings)
 
     @app.middleware("http")
@@ -38,13 +48,22 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
         # Nur Feld und Kurzmeldung, keine Eingabewerte zurückspiegeln.
-        details = [{"field": ".".join(str(p) for p in e["loc"][1:]), "message": e["msg"]} for e in exc.errors()]
-        return JSONResponse(status_code=422, content={"detail": "Ungültige Eingabe.", "errors": details[:10]})
+        details = [
+            {"field": ".".join(str(p) for p in e["loc"][1:]), "message": e["msg"]}
+            for e in exc.errors()
+        ]
+        return JSONResponse(
+            status_code=422,
+            content={"detail": "Ungültige Eingabe.", "errors": details[:10]},
+        )
 
     @app.exception_handler(Exception)
     async def unexpected(_: Request, exc: Exception) -> JSONResponse:
         log.error("Unerwarteter Fehler (%s)", type(exc).__name__, exc_info=True)
-        return JSONResponse(status_code=500, content={"detail": "Interner Fehler. Bitte erneut versuchen."})
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Interner Fehler. Bitte erneut versuchen."},
+        )
 
     app.include_router(router)
     images = app.state.services.settings.images_dir
@@ -58,3 +77,6 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
 
 def get_app() -> FastAPI:
     return create_app()
+
+
+app = create_app()
