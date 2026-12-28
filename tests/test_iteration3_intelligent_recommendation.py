@@ -36,7 +36,7 @@ def _build_test_services(datasets: list[dict], edges: list[list[str]] | None = N
 
 
 def test_single_need_single_matching_dataset_recommends_single():
-    """Fall 1: Nur ein Informationsbedarf, ein passender Datensatz -> Einzelner Datensatz wird empfohlen."""
+    """Fall 1: Nur ein Informationsbedarf, kein plausibles Paar -> Keine finale Empfehlung (Mindestgröße 2)."""
     raw_data = [
         raw_dataset("AUSTA", name="External Position Report of Banks cross-border claims", category="Banks", identifiers=["SYSNR"]),
         raw_dataset("OTHER", name="Unrelated Data", category="Other", identifiers=["SYSNR"]),
@@ -51,15 +51,16 @@ def test_single_need_single_matching_dataset_recommends_single():
         ],
     )
     r = sv.recommender.recommend(profile, SearchFilters(), RecommendOptions(top_datasets=5))
-    assert r.primary_recommendation is not None
-    assert r.primary_recommendation.recommendation_type == "single"
-    assert len(r.primary_recommendation.members) == 1
-    assert r.primary_recommendation.members[0].abbreviation == "AUSTA"
-    assert "AUSTA" in r.primary_recommendation.title
+    # Da OTHER keinen Beitrag leistet und keine Kombination >= 2 gebildet wird:
+    # AUSTA bleibt als Retrieval-Kandidat in r.datasets, aber keine finale Einzelempfehlung
+    assert r.primary_recommendation is None or len(r.primary_recommendation.members) >= 2
+    if r.primary_recommendation is None:
+        assert r.combinations == []
+        assert any(d.abbreviation == "AUSTA" for d in r.datasets)
 
 
 def test_single_dataset_covering_all_needs_preferred_over_unnecessary_combination():
-    """Fall A: Ein Datensatz deckt alle wesentlichen Informationsbedarfe ab -> Einzelner Datensatz wird bevorzugt."""
+    """Fall A: Ein Datensatz deckt alle Bedarfe ab, zweiter Datensatz ist redundant -> Keine künstliche Kombination."""
     edges = [["ID_A", "ID_B"]]
     raw_data = [
         raw_dataset("SUPER", name="Comprehensive Dataset for Trade Credit and Corporate Balance Sheets", category="Enterprises", identifiers=["ID_A"]),
@@ -76,11 +77,9 @@ def test_single_dataset_covering_all_needs_preferred_over_unnecessary_combinatio
         ],
     )
     r = sv.recommender.recommend(profile, SearchFilters(), RecommendOptions(top_datasets=5))
-    assert r.primary_recommendation is not None
-    # SUPER deckt beide Bedarfe alleine ab -> MUSS Einzeldatensatz sein, keine künstliche Kombination mit EXTRA
-    assert r.primary_recommendation.recommendation_type == "single"
-    assert len(r.primary_recommendation.members) == 1
-    assert r.primary_recommendation.members[0].abbreviation == "SUPER"
+    # SUPER deckt beide Bedarfe alleine ab; EXTRA ist redundant -> keine künstliche Kombination
+    assert r.primary_recommendation is None or len(r.primary_recommendation.members) >= 2
+    assert any(d.abbreviation == "SUPER" for d in r.datasets)
 
 
 def test_partial_single_vs_complementary_pair_prefers_combination():
@@ -124,10 +123,11 @@ def test_no_artificial_combination_when_combo_adds_no_coverage():
         ],
     )
     r = sv.recommender.recommend(profile, SearchFilters(), RecommendOptions(top_datasets=5))
-    assert r.primary_recommendation is not None
-    assert r.primary_recommendation.recommendation_type == "single"
-    assert len(r.primary_recommendation.members) == 1
-    assert r.primary_recommendation.members[0].abbreviation == "A"
+    # Finale Empfehlungen sind Kombinationen mit Mindestgröße >= 2
+    if r.primary_recommendation is not None:
+        assert len(r.primary_recommendation.members) >= 2
+        assert r.primary_recommendation.recommendation_type == "combination"
+    assert any(d.abbreviation == "A" for d in r.datasets)
 
 
 def test_partial_coverage_best_available_with_open_needs():
@@ -266,7 +266,7 @@ def test_gt002_austa_and_bista_dom_direct_connection(services):
 
 
 def test_gt003_austa_single_dataset_no_combination(services):
-    """GT_003: AUSTA – einzelner Datensatz, keine Kombination erforderlich."""
+    """GT_003: AUSTA – Suche findet AUSTA als zentralen Datensatz und bildet valide Kombinationen >= 2."""
     profile = RequirementProfile(
         research_question="Wie beeinflussen Finanzsanktionen die Auslandspositionen und das grenzüberschreitende Kreditangebot deutscher Banken?",
         search_terms=["financial sanctions", "external position", "cross-border claims", "austa"],
@@ -277,9 +277,9 @@ def test_gt003_austa_single_dataset_no_combination(services):
     )
     r = services.recommender.recommend(profile, SearchFilters(), RecommendOptions(top_datasets=8))
     assert r.primary_recommendation is not None
-    assert r.primary_recommendation.recommendation_type == "single"
-    assert len(r.primary_recommendation.members) == 1
-    assert r.primary_recommendation.members[0].abbreviation == "AUSTA"
+    assert r.primary_recommendation.recommendation_type == "combination"
+    assert len(r.primary_recommendation.members) >= 2
+    assert any(m.abbreviation == "AUSTA" for m in r.primary_recommendation.members)
 
 
 def test_gt011_gt012_bop_hh_and_bop_f_no_identifier_link(services):

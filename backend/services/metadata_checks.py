@@ -36,11 +36,20 @@ def _fmt(iv: tuple[int, int] | None) -> str:
     return f"{iv[0]}–{'offen' if iv[1] == OPEN else iv[1]}"
 
 
+def span_label(span: TimeSpan, assume_open: bool) -> str:
+    """Knappe Anzeige eines Datensatz-Zeitraums; ein fehlendes Ende gilt nur mit Annahme als „offen“."""
+    if span.end_year is not None:
+        return f"{span.start_year}–{span.end_year}"
+    return f"{span.start_year}–offen" if assume_open else f"ab {span.start_year} (Ende nicht dokumentiert)"
+
+
 def time_check(spans: list[TimeSpan], period: TimePeriod, assume_open: bool,
-               label: str = "Zeitliche Abdeckung") -> tuple[Check, tuple[int, int] | None]:
+               label: str = "Zeitliche Abdeckung", linked: bool = True) -> tuple[Check, tuple[int, int] | None]:
     """Zeitliche Kompatibilität einer Menge von Zeiträumen (Jahresebene).
 
     Rückgabe: (Prüfergebnis, dokumentierte Mindestüberschneidung oder None).
+    `linked=True`: Erfordert gemeinsame Schnittmenge für relationale Verknüpfung.
+    `linked=False`: Für unverbundene Datensätze (separate/vergleichende Nutzung) ist fehlende Schnittmenge kein K.-o.
     """
     def end_of(s: TimeSpan, optimistic: bool) -> int:
         if s.end_year is not None:
@@ -59,6 +68,23 @@ def time_check(spans: list[TimeSpan], period: TimePeriod, assume_open: bool,
     mehrere = len(spans) > 1
 
     if possible is None:
+        if not linked and mehrere:
+            # Bei unverbundener Nutzung prüfen, ob die Datensätze für die Fragestellung einzeln passen
+            von = period.start if period.known else None
+            bis = (period.end if period.end is not None else von) if period.known else None
+            desc = ", ".join(s.describe() for s in spans)
+            if not period.known:
+                status = Status.UNKNOWN if unknown_end else Status.LIMITED
+                return Check(key="time", label=label, status=status,
+                             detail=f"{prefix}Datensätze decken getrennte Zeiträume ab ({desc}) für separate/vergleichende Nutzung."), None
+            gesucht = f"{von}–{period.end}" if period.end is not None else f"ab {von}"
+            any_overlap = any(s.start_year <= bis and (end_of(s, True) >= von) for s in spans)  # type: ignore[operator]
+            if any_overlap:
+                return Check(key="time", label=label, status=Status.LIMITED,
+                             detail=f"{prefix}Datensätze decken getrennte Zeiträume ({desc}) für den gesuchten Zeitraum {gesucht} ab (separate/vergleichende Nutzung)."), None
+            return Check(key="time", label=label, status=Status.CONFLICT,
+                         detail=f"{prefix}Keine Überschneidung mit dem gesuchten Zeitraum {gesucht}."), None
+
         text = "Die dokumentierten Zeiträume überschneiden sich nicht (Jahresebene)." if mehrere else \
             "Der dokumentierte Zeitraum ist nicht auswertbar."
         return Check(key="time", label=label, status=Status.CONFLICT, detail=prefix + text), None

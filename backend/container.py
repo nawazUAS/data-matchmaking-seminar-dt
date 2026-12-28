@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from backend.core.catalog import Catalog, load_catalog
 from backend.core.search import Searcher
 
 from .config import Settings, load_settings
 from .services.compatibility_engine import CompatibilityEngine
+from .services.data_reports import DataReportResolver
 from .services.dataset_search import DatasetSearch
 from .services.embeddings import Embedder, EmbeddingIndex, OpenAIEmbedder
 from .services.recommendation import RecommendationService
@@ -24,6 +25,7 @@ class Services:
     search: DatasetSearch
     engine: CompatibilityEngine
     recommender: RecommendationService
+    reports: DataReportResolver = field(default_factory=DataReportResolver)
 
 
 def build_services(settings: Settings | None = None, analyzer_backend: AnalyzerBackend | None = None,

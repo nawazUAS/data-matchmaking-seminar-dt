@@ -13,8 +13,9 @@ const state = {
   error: "",
   loading: null,      // Text der (dezenten) Ladeanzeige bei der Suche
   analyzing: null,    // { preview } solange die Ableitung läuft (Streaming); nie ein Profil
-  method: "llm",      // Ableitung (Startseite gewählt): "llm" | "rules"
-  searchMethod: "hybrid", // Suche: "bm25" | "embedding" | "hybrid"
+  developer: false,   // Entwicklersicht (vom Backend per DEVELOPER_MODE gesteuert): Verfahren manuell wählbar
+  method: "llm",      // Ableitung (nur Entwicklersicht wählbar): "llm" | "rules"
+  searchMethod: "hybrid", // Suche (nur Entwicklersicht wählbar): "bm25" | "embedding" | "hybrid"
   health: null,
   filters: { apply_time_filter: true, periodicities: [], identifiers_any: [], categories: [], assume_open_end_ongoing: true },
 };
@@ -160,8 +161,9 @@ async function init() {
   render();
   try {
     [state.health, ctx.catalog] = await Promise.all([api.health(), api.catalogOptions()]);
+    state.developer = !!state.health.developer_mode;
     // Ohne API-Key kann keine LLM-Ableitung laufen: die Auswahl startet ehrlich bei „regelbasiert“.
-    if (!state.health.llm_configured) state.method = "rules";
+    if (state.developer && !state.health.llm_configured) state.method = "rules";
   } catch (err) {
     state.error = err.message;
   }

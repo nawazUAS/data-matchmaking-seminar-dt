@@ -1,0 +1,1321 @@
+{
+  "meta": {
+    "source_file": "data/Ground_Truth.xlsx",
+    "encoding": "UTF-8",
+    "case_count": 12,
+    "sheets": {
+      "gt_cases": "Fälle mit Forschungsfrage, Paper, Zeitraum, Katalogdatensätzen, Verknüpfungsweg, Beschreibung, Quelle (intern/extern); GT_001, GT_009, GT_010, GT_012, GT_013, GT_014, GT_020, GT_023, GT_024, GT_025",
+      "gt_datsets": "Datensätze je Fall mit Paper-Bezeichnung, Verwendung, Zuordnungsstatus, Quelle, Link, PDF-Seite, Abschnitt, Prüfhinweis",
+      "gt_used_dataset": "Zählung der Nutzung je Datensatz über alle Fälle (Formelblatt)",
+      "gt_all_for_prompt": "Hilfsblatt mit mehreren untereinander liegenden Teiltabellen: Vorhabeninput und Forschungsgegenstand zu GT_001, GT_001-Quellen mit Belegtyp, GT_015 und GT_016 mit Datensätzen"
+    },
+    "allowed_assignment_status": [
+      "Bestätigt (Katalog)",
+      "Katalogzuordnung offen",
+      "Vorläufige Arbeitskennung",
+      "Externe Quelle",
+      "Nicht belegt"
+    ],
+    "transcription_notes": [
+      "Texte, Datensatzkürzel, Seitenangaben und Links sind unverändert aus der Excel-Datei übernommen; nur führende und abschließende Leerzeichen und Zeilenumbrüche wurden entfernt.",
+      "source_type: 'Intern'/'Extern' wurden zu 'intern'/'extern' vereinheitlicht.",
+      "pdf_page ist immer ein String, weil die Datei Werte wie '13-14' oder '5–7; 13' enthält.",
+      "linkage.steps gibt die in 'Verknüpfungsweg' mit '↔' notierten Paare einzeln wieder; basis zitiert die Begründung aus der Erläuterung, null wenn dort keine genannt ist.",
+      "dataset_description und linkage.explanation stammen aus derselben Excel-Zelle (Spalte 'Verwendete Datensätze Beschreibung'); der Absatz 'Verknüpfungsweg:' wurde abgetrennt.",
+      "GT_013: Die Zelle 'Verwendete Datensätze aus dem Katalog' enthält die Liste doppelt ('SITS; MiDi; JANIS-UstanSITS; MiDi; JANIS-Ustan'); catalog_datasets_raw bewahrt den Originaltext, catalog_datasets die einmalige Liste.",
+      "GT_025: Die Erläuterung endet in der Excel-Zelle mit 'nachgewiese' (abgeschnitten); der Text ist unverändert übernommen.",
+      "GT_001: Die Quelle ist in gt_datsets (pdf_page '5') und in gt_all_for_prompt (pdf_page '12', Belegtyp 'Explizit') unterschiedlich angegeben; beide Einträge stehen in sources.",
+      "GT_015 und GT_016 kommen nur im Blatt gt_all_for_prompt vor und haben dort weder Verknüpfungsweg noch Quellenangaben; die Felder sind null bzw. leer. Die Zusatzspalte G ('Arvand') hat keine Überschrift und steht in unlabeled_annotation.",
+      "GT_023: Die Quellenangaben in gt_datsets nennen für SITS und MiDi Kolb, Mokinski & Unger (2021) mit AnaCredit/JANIKA-Beschreibung, für SIFCT Boddin et al. (2025); das Feld paper des Falls lautet Boddin et al (2025). Die Angaben sind unverändert übernommen.",
+      "dataset_usage_summary: Die Datei zählt 'PATSTAT' mit 0 Nutzungen, GT_025 verwendet 'PATSTAT Global'; ebenso fehlen GT_015 und GT_016 in den Zählungen. Die Werte sind unverändert übernommen."
+    ]
+  },
+  "cases": [
+    {
+      "gt_id": "GT_001",
+      "case_type": "combination",
+      "dataset_count": 2,
+      "research_question": "Welche Auswirkungen hat die Internationalisierung durch ausländische Direktinvestitionen (FDI) auf die wirtschaftliche Performance deutscher Unternehmen?",
+      "project_description": "Ich möchte untersuchen, wie sich ausländische Direktinvestitionen auf die wirtschaftliche Entwicklung deutscher Unternehmen auswirken. Dabei sollen sowohl deutsche Unternehmen betrachtet werden, die von ausländischen Investoren übernommen werden, als auch deutsche Unternehmen, die erstmals selbst im Ausland investieren. Von Interesse sind insbesondere Auswirkungen auf Produktivität, Umsatz, Innovation und Arbeitskosten. Die Untersuchung soll die Entwicklung der Unternehmen über mehrere Jahre vergleichen.",
+      "research_subject": "Deutsche Unternehmen",
+      "paper": "Frey & Goldbach (2021)",
+      "period": "1999–2018",
+      "source_type": "intern",
+      "catalog_datasets_raw": "JANIS-Ustan; MiDi",
+      "catalog_datasets": [
+        "JANIS-Ustan",
+        "MiDi"
+      ],
+      "dataset_description": "Datensatz: JANIS-Ustan – Jahresabschlussdaten und Unternehmensperformance. MiDi – ausländische Direktinvestitionen und internationale Unternehmensbeteiligungen.",
+      "linkage": {
+        "path_raw": "MiDi (AWMUS_CD) ↔ JANIS-Ustan (JANIS_CD)",
+        "no_link_documented": false,
+        "steps": [
+          {
+            "step": 1,
+            "dataset_a": {
+              "dataset_id": "MiDi",
+              "identifiers": [
+                "AWMUS_CD"
+              ]
+            },
+            "dataset_b": {
+              "dataset_id": "JANIS-Ustan",
+              "identifiers": [
+                "JANIS_CD"
+              ]
+            },
+            "basis": "im Mapping hinterlegte Identifier-Zuordnung"
+          }
+        ],
+        "explanation": "MiDi (AWMUS_CD) ↔ JANIS-Ustan (JANIS_CD) über die im Mapping hinterlegte Identifier-Zuordnung. Die Studie beschreibt die gemeinsame Nutzung von JANIS und MiDi."
+      },
+      "datasets": [
+        {
+          "dataset_id": "JANIS-Ustan",
+          "paper_designation": "JANIS",
+          "usage": "Unternehmensperformance",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Frey, R., & Goldbach, S. (2021). Benefits of internationalisation for acquirers and targets – but unevenly distributed (Discussion Paper No. 33/2021). Deutsche Bundesbank.",
+              "link": "https://www.bundesbank.de/resource/blob/876280/67ba2de9633894123b2f21ebac926ef9/472B63F073F071307366337C94F8C870/2021-09-28-dkp-33-data.pdf",
+              "pdf_page": "5",
+              "section": "Data",
+              "evidence_type": null
+            },
+            {
+              "origin_sheet": "gt_all_for_prompt",
+              "citation": "Discussion Paper Deutsche Bundesbank No 33/2021: Benefits of internationalisation for acquirers and targets – but unevenly distributed",
+              "link": "https://www.bundesbank.de/resource/blob/876280/67ba2de9633894123b2f21ebac926ef9/472B63F073F071307366337C94F8C870/2021-09-28-dkp-33-data.pdf",
+              "pdf_page": "12",
+              "section": "Data",
+              "evidence_type": "Explizit"
+            }
+          ],
+          "review_note": "S.5 , Abschnitt 2 'Data': JANIS (Erweiterung von USTAN) und Matching mit MiDi explizit."
+        },
+        {
+          "dataset_id": "MiDi",
+          "paper_designation": "MiDi",
+          "usage": "FDI-Informationen",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Frey, R., & Goldbach, S. (2021). Benefits of internationalisation for acquirers and targets – but unevenly distributed (Discussion Paper No. 33/2021). Deutsche Bundesbank.",
+              "link": "https://www.bundesbank.de/resource/blob/876280/67ba2de9633894123b2f21ebac926ef9/472B63F073F071307366337C94F8C870/2021-09-28-dkp-33-data.pdf",
+              "pdf_page": "5",
+              "section": "Data",
+              "evidence_type": null
+            },
+            {
+              "origin_sheet": "gt_all_for_prompt",
+              "citation": "Discussion Paper Deutsche Bundesbank No 33/2021: Benefits of internationalisation for acquirers and targets – but unevenly distributed",
+              "link": "https://www.bundesbank.de/resource/blob/876280/67ba2de9633894123b2f21ebac926ef9/472B63F073F071307366337C94F8C870/2021-09-28-dkp-33-data.pdf",
+              "pdf_page": "12",
+              "section": "Data",
+              "evidence_type": "Explizit"
+            }
+          ],
+          "review_note": "S. 5, Abschnitt 2 'Data': MiDi und gemeinsame Nutzung mit JANIS explizit."
+        }
+      ],
+      "unlabeled_annotation": null,
+      "source_sheets": [
+        "gt_cases",
+        "gt_datsets",
+        "gt_all_for_prompt"
+      ]
+    },
+    {
+      "gt_id": "GT_009",
+      "case_type": "combination",
+      "dataset_count": 2,
+      "research_question": "Wie wirkt sich eine Veränderung der Liquidität im Credit Default Swap (CDS)-Markt auf die Anleiherenditen und das Anlageverhalten von Banken aus?",
+      "project_description": null,
+      "research_subject": null,
+      "paper": "Bilan & Gündüz (2022)",
+      "period": "01/2014–06/2015",
+      "source_type": "extern",
+      "catalog_datasets_raw": "CSDB; SHS-Base plus",
+      "catalog_datasets": [
+        "CSDB",
+        "SHS-Base plus"
+      ],
+      "dataset_description": "Datensatz: CSDB – Anleihemerkmale, Kurse und Renditen. SHS-Base plus – Wertpapierbestände deutscher Banken.",
+      "linkage": {
+        "path_raw": "CSDB (ISIN) ↔ SHS-Base plus (ISIN)",
+        "no_link_documented": false,
+        "steps": [
+          {
+            "step": 1,
+            "dataset_a": {
+              "dataset_id": "CSDB",
+              "identifiers": [
+                "ISIN"
+              ]
+            },
+            "dataset_b": {
+              "dataset_id": "SHS-Base plus",
+              "identifiers": [
+                "ISIN"
+              ]
+            },
+            "basis": "gemeinsame Wertpapierkennung"
+          }
+        ],
+        "explanation": "CSDB (ISIN) ↔ SHS-Base plus (ISIN) über die gemeinsame Wertpapierkennung. Die im Paper zusätzlich verwendeten externen DTCC- und Markit-Daten zur CDS-Liquidität sind nicht Bestandteil des Bundesbank-Katalogs."
+      },
+      "datasets": [
+        {
+          "dataset_id": "CSDB",
+          "paper_designation": "Centralized Securities Database (CSDB)",
+          "usage": "Monatliche Anleihemerkmale, Emittenteninformationen und Anleiherenditen; Verknüpfung mit Wertpapierbeständen der Banken aus SHS-Base plus über die ISIN. Für den CDS-Liquiditätsschock verwendet die Studie zusätzlich externe DTCC- und Markit-Daten.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Bilan, A., & Gündüz, Y. (2022). CDS market structure and bond spreads (Swiss National Bank Working Paper No. 09/22). Swiss National Bank.",
+              "link": "https://ssrn.com/abstract=4224377",
+              "pdf_page": "3",
+              "section": "3.2 Bond Market Data and Investor Portfolios",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "S. 13–14, Abschnitt 3.2: Die Autoren verwenden Anleihekurse, Renditen und Wertpapiermerkmale aus der Centralized Securities Database (CSDB) zur Analyse der Auswirkungen des CDS-Liquiditätsschocks auf den Anleihemarkt. Aktive Verwendung bestätigt."
+        },
+        {
+          "dataset_id": "SHS-Base plus",
+          "paper_designation": "Securities Holdings Statistics Database (SHS-Base Plus)",
+          "usage": "Wertpapierbestände deutscher Banken auf ISIN-Ebene zur Analyse ihrer Umschichtungen nach dem CDS-Liquiditätsschock; Verknüpfung mit Anleiheinformationen aus CSDB über die ISIN.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Bilan, A., & Gündüz, Y. (2022). CDS market structure and bond spreads (Swiss National Bank Working Paper No. 09/22). Swiss National Bank.",
+              "link": "https://ssrn.com/abstract=4224377",
+              "pdf_page": "13-14",
+              "section": "3.2 Bond Market Data and Investor Portfolios",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "S. 13–14, Abschnitt 3.2: Die Security Holdings Statistics Database (SHS-Base Plus) wird ausdrücklich als Datenquelle genannt. Die Autoren nutzen die Wertpapierbestände deutscher Banken zur Untersuchung von Portfolioanpassungen nach dem CDS-Liquiditätsschock. Katalogzuordnung und aktive Verwendung bestätigt."
+        }
+      ],
+      "unlabeled_annotation": null,
+      "source_sheets": [
+        "gt_cases",
+        "gt_datsets"
+      ]
+    },
+    {
+      "gt_id": "GT_010",
+      "case_type": "combination",
+      "dataset_count": 3,
+      "research_question": "Wie prozyklisch schichten deutsche institutionelle Investmentfonds ihre Anleiheportfolios bei Veränderungen von Zinsen und Renditeaufschlägen um, und welchen Einfluss hat ihre Nachfrage auf Anleihepreise?",
+      "project_description": null,
+      "research_subject": null,
+      "paper": "Barbu, Fricke & Moench (2020)",
+      "period": "09/2009–06/2017",
+      "source_type": "intern",
+      "catalog_datasets_raw": "IFS-Base; CSDB; SHS-Base plus",
+      "catalog_datasets": [
+        "IFS-Base",
+        "CSDB",
+        "SHS-Base plus"
+      ],
+      "dataset_description": "Datensatz: IFS-Base – Fondsinformationen und Wertpapierbestände. CSDB – Anleihepreise, Renditen und Wertpapiermerkmale. SHS-Base plus – Wertpapierbestände institutioneller Anleger.",
+      "linkage": {
+        "path_raw": "IFS-Base (ISIN) ↔ CSDB (ISIN) ↔ SHS-Base plus (ISIN)",
+        "no_link_documented": false,
+        "steps": [
+          {
+            "step": 1,
+            "dataset_a": {
+              "dataset_id": "IFS-Base",
+              "identifiers": [
+                "ISIN"
+              ]
+            },
+            "dataset_b": {
+              "dataset_id": "CSDB",
+              "identifiers": [
+                "ISIN"
+              ]
+            },
+            "basis": "gemeinsame Wertpapierkennung"
+          },
+          {
+            "step": 2,
+            "dataset_a": {
+              "dataset_id": "CSDB",
+              "identifiers": [
+                "ISIN"
+              ]
+            },
+            "dataset_b": {
+              "dataset_id": "SHS-Base plus",
+              "identifiers": [
+                "ISIN"
+              ]
+            },
+            "basis": null
+          }
+        ],
+        "explanation": "IFS-Base (ISIN) ↔ CSDB (ISIN) über die gemeinsame Wertpapierkennung. SHS-Base plus verfügt ebenfalls über die Kennung ISIN. Die konkrete Einbindung in dieselbe empirische Verknüpfung ist im vorliegenden Nachweis nicht eindeutig beschrieben."
+      },
+      "datasets": [
+        {
+          "dataset_id": "IFS-Base",
+          "paper_designation": "Investment Funds Statistics (IFS)",
+          "usage": "Monatliche Daten zu Fonds und ihren Wertpapierbeständen; Zusammenführung der Fondsbestände mit CSDB-Anleihepreisen auf Wertpapier-Monats-Ebene. Im Paper als Investment Funds Statistics bezeichnet.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Barbu, Alexandru; Fricke, Christoph; Moench, Emanuel (2020): Procyclical Asset Management and Bond Risk Premia. Deutsche Bundesbank, Discussion Paper, No. 38/2020, Frankfurt am Main.",
+              "link": "https://www.bundesbank.de/resource/blob/837244/62a57dbcc3433d44f67f6399c3bdd11b/472B63F073F071307366337C94F8C870/2020-07-21-dkp-38-data.pdf",
+              "pdf_page": "8-9",
+              "section": "II. Data and Institutional Setting – Data Collection; Investment Funds Statistics und Zusammenführung mit CSDB",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "S. 8–9, Abschnitt Data Collection: Die Autoren verwenden monatliche Daten aus der Investment Funds Statistics zu deutschen Investmentfonds und ihren Wertpapierbeständen. Diese werden mit Anleihepreisen aus CSDB zusammengeführt und für eigene empirische Analysen des Anlageverhaltens verwendet. Aktive Nutzung bestätigt."
+        },
+        {
+          "dataset_id": "CSDB",
+          "paper_designation": "Centralised Securities Database (CSDB)",
+          "usage": "Anleihepreise und Anleihemerkmale; Zuordnung zu den Fondsbeständen aus der Investmentfondsstatistik auf Wertpapier-Monats-Ebene.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Barbu, Alexandru; Fricke, Christoph; Moench, Emanuel (2020): Procyclical Asset Management and Bond Risk Premia. Deutsche Bundesbank, Discussion Paper, No. 38/2020, Frankfurt am Main.",
+              "link": "https://www.bundesbank.de/resource/blob/837244/62a57dbcc3433d44f67f6399c3bdd11b/472B63F073F071307366337C94F8C870/2020-07-21-dkp-38-data.pdf",
+              "pdf_page": "8-9",
+              "section": "II. Data and Institutional Setting – Data Collection; Wertpapierpreise und Matching auf Wertpapier-Monats-Ebene",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "S. 8–9, Abschnitt Data Collection: Die CSDB liefert Anleihepreise, Renditen und Wertpapiermerkmale. Die Autoren verknüpfen diese Informationen auf Wertpapier-Monats-Ebene mit den Beständen der Investment Funds Statistics. Die kombinierten Daten werden für eigene empirische Analysen verwendet. Aktive Nutzung bestätigt."
+        },
+        {
+          "dataset_id": "SHS-Base plus",
+          "paper_designation": "German Securities Holdings Statistics",
+          "usage": "Untersuchung der Wertpapierbestände verschiedener Anlegergruppen",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Barbu, Alexandru; Fricke, Christoph; Moench, Emanuel (2020): Procyclical Asset Management and Bond Risk Premia. Deutsche Bundesbank, Discussion Paper, No. 38/2020, Frankfurt am Main.",
+              "link": "https://www.bundesbank.de/resource/blob/837244/62a57dbcc3433d44f67f6399c3bdd11b/472B63F073F071307366337C94F8C870/2020-07-21-dkp-38-data.pdf",
+              "pdf_page": "8-9",
+              "section": "II. Data and Institutional Setting – Data Collection; Wertpapierpreise und Matching auf Wertpapier-Monats-Ebene",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "S. 8, Abschnitt II. Data and Institutional Setting – Data Collection: Die Autoren nennen die German Securities Holdings Statistics als dritte Datenquelle neben der Investment Funds Statistics und der CSDB. Sie umfasst die Wertpapierbestände aller deutschen institutionellen Sektoren. Die Datenquelle wird zur Abdeckung der institutionellen Wertpapierbestände herangezogen. Eine konkrete Zusammenführung oder eigenständige empirische Auswertung dieser SHS-Daten wird im vorliegenden Abschnitt nicht näher beschrieben."
+        }
+      ],
+      "unlabeled_annotation": null,
+      "source_sheets": [
+        "gt_cases",
+        "gt_datsets"
+      ]
+    },
+    {
+      "gt_id": "GT_012",
+      "case_type": "combination",
+      "dataset_count": 2,
+      "research_question": "Wie verändern persönlich erlebte Energiepreiserhöhungen die Inflationserwartungen deutscher Haushalte und Unternehmen, und unterscheiden sich ihre Reaktionen?",
+      "project_description": null,
+      "research_subject": null,
+      "paper": "Wehrhöfer (2023)",
+      "period": "Haushalte: 09/2021–04/2022; Unternehmen: 07/2021–03/2022",
+      "source_type": "intern",
+      "catalog_datasets_raw": "BOP-HH; BOP-F",
+      "catalog_datasets": [
+        "BOP-HH",
+        "BOP-F"
+      ],
+      "dataset_description": "Datensatz: BOP-HH – Haushaltsbefragungen zu Inflationserwartungen und persönlich erlebten Energiepreiserhöhungen. BOP-F – Unternehmensbefragungen zu Inflationserwartungen und Energiepreisen.",
+      "linkage": {
+        "path_raw": "Keine direkte Datensatzverknüpfung über einen gemeinsamen Identifier dokumentiert.",
+        "no_link_documented": true,
+        "steps": [],
+        "explanation": "Keine direkte Datensatzverknüpfung über einen gemeinsamen Identifier dokumentiert. Die beiden Befragungsdatensätze werden für getrennte Analysen der Haushalte und Unternehmen verwendet und anschließend inhaltlich verglichen."
+      },
+      "datasets": [
+        {
+          "dataset_id": "BOP-HH",
+          "paper_designation": "Bundesbank Online Panel Households (BOP-HH)",
+          "usage": "Monatliche Haushaltsbefragungen zu Inflationserwartungen und individuell erlebten Strompreiserhöhungen; Vergleich betroffener und nicht betroffener Haushalte.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Wehrhöfer, N. (2023). Energy prices and inflation expectations: Evidence from households and firms (Discussion Paper No. 28/2023). Deutsche Bundesbank.",
+              "link": "https://www.bundesbank.de/resource/blob/918394/ce866466f873c190cc80eb27d6fbcd87/mL/2023-11-13-dkp-28-data.pdf",
+              "pdf_page": "5–7; 13",
+              "section": "2.1 Bundesbank Online Panel: Households; 4.1 Household Expectations, Table 1",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "S. 5–7, Abschnitt 2.1: BOP-HH wird ausdrücklich als Datenquelle beschrieben. Die Haushaltsbefragungen erfassen individuelle Strompreiserhöhungen und Inflationserwartungen. S. 13, Abschnitt 4.1, Table 1: Eigene Difference-in-Differences-Analyse zum Einfluss persönlich erfahrener Strompreiserhöhungen auf die Inflationserwartungen. Aktive Verwendung bestätigt."
+        },
+        {
+          "dataset_id": "BOP-F",
+          "paper_designation": "Bundesbank Online Panel Firms (BOP-F)",
+          "usage": "Befragungen deutscher Unternehmen zu Inflationserwartungen und Veränderungen ihrer Energiebezugspreise; Vergleich mit nicht betroffenen Unternehmen und mit Haushalten.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Wehrhöfer, N. (2023). Energy prices and inflation expectations: Evidence from households and firms (Discussion Paper No. 28/2023). Deutsche Bundesbank.",
+              "link": "https://www.bundesbank.de/resource/blob/918394/ce866466f873c190cc80eb27d6fbcd87/mL/2023-11-13-dkp-28-data.pdf",
+              "pdf_page": "5; 8–10; 17–18",
+              "section": "2.2 Bundesbank Online Panel: Firms; 4.2 Firm Expectations, Table 2",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "S. 5, Abschnitt 2: BOP-F wird ausdrücklich als zweite Datenquelle genannt. S. 8–10, Abschnitt 2.2: Beschreibung der Unternehmensbefragungen zu Energiepreiserhöhungen und Inflationserwartungen. S. 17–18, Abschnitt 4.2, Table 2: Eigene Difference-in-Differences-Analyse der Auswirkungen auf Preis- und Inflationserwartungen der Unternehmen. Aktive Verwendung bestätigt."
+        }
+      ],
+      "unlabeled_annotation": null,
+      "source_sheets": [
+        "gt_cases",
+        "gt_datsets"
+      ]
+    },
+    {
+      "gt_id": "GT_013",
+      "case_type": "combination",
+      "dataset_count": 3,
+      "research_question": "Welche Auswirkungen hat das Offshoring von Dienstleistungen auf die Beschäftigung deutscher Unternehmen, und unterscheiden sich die Effekte zwischen erstmaligem Offshoring und einer Ausweitung bestehender Dienstleistungsimporte?",
+      "project_description": null,
+      "research_subject": null,
+      "paper": "Eppinger (2019)",
+      "period": "2001–2013 (Hauptanalyse: 2002–2013)",
+      "source_type": "extern",
+      "catalog_datasets_raw": "SITS; MiDi; JANIS-UstanSITS; MiDi; JANIS-Ustan",
+      "catalog_datasets": [
+        "SITS",
+        "MiDi",
+        "JANIS-Ustan"
+      ],
+      "dataset_description": "Datensatz: SITS – Dienstleistungsimporte nach Partnerland und Dienstleistungsart. MiDi – internationale Unternehmensbeteiligungen und Beschäftigung. JANIS-Ustan – Beschäftigungs- und Jahresabschlussdaten.",
+      "linkage": {
+        "path_raw": "SITS (AWMUS_CD) ↔ MiDi (AWMUS_CD); JANIS-Ustan (JANIS_CD, USTAN_CD) über Identifier-Zuordnung",
+        "no_link_documented": false,
+        "steps": [
+          {
+            "step": 1,
+            "dataset_a": {
+              "dataset_id": "SITS",
+              "identifiers": [
+                "AWMUS_CD"
+              ]
+            },
+            "dataset_b": {
+              "dataset_id": "MiDi",
+              "identifiers": [
+                "AWMUS_CD"
+              ]
+            },
+            "basis": "gemeinsamer Unternehmensidentifikator"
+          },
+          {
+            "step": 2,
+            "dataset_a": {
+              "dataset_id": "MiDi",
+              "identifiers": [
+                "AWMUS_CD"
+              ]
+            },
+            "dataset_b": {
+              "dataset_id": "JANIS-Ustan",
+              "identifiers": [
+                "JANIS_CD",
+                "USTAN_CD"
+              ]
+            },
+            "basis": "im Mapping hinterlegte Identifier-Zuordnungen"
+          }
+        ],
+        "explanation": "SITS (AWMUS_CD) ↔ MiDi (AWMUS_CD) über den gemeinsamen Unternehmensidentifikator. MiDi (AWMUS_CD) ↔ JANIS-Ustan (JANIS_CD, USTAN_CD) über die im Mapping hinterlegten Identifier-Zuordnungen."
+      },
+      "datasets": [
+        {
+          "dataset_id": "SITS",
+          "paper_designation": "Statistics on International Trade in Services (SITS)",
+          "usage": "Firmenspezifische Importe handelbarer Dienstleistungen nach Partnerland und Dienstleistungsart zur Messung von Service-Offshoring; direkte Verknüpfung mit MiDi über Unternehmens-IDs.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Eppinger, P. S. (2019). Service offshoring and firm employment. Journal of International Economics, 117, 209–228.",
+              "link": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4557325",
+              "pdf_page": "6-8",
+              "section": "2.1 Data sources (SITS); 2.2 Data preparation (gemeinsame Firmen-ID mit MiDi)",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "S. 6, Abschnitt 2.1 „Data sources“: Die Statistics on International Trade in Services (SITS) wird ausdrücklich als Datenquelle genannt. Sie enthält firmenspezifische monatliche Im- und Exporte von Dienstleistungen nach Partnerland und Dienstleistungskategorie für deutsche Unternehmen. Die Autoren verwenden die Daten zur Messung von Service-Offshoring und konstruieren daraus ein firmenspezifisches Instrument für die empirische Analyse. Die Monatsdaten werden zur Verknüpfung mit den jährlichen Datensätzen aggregiert. S. 7–8, Abschnitt 2.3 „Data preparation“: SITS wird über Unternehmenskennungen mit MiDi verbunden und in den gemeinsamen Firmendatensatz integriert. Aktive Verwendung bestätigt."
+        },
+        {
+          "dataset_id": "MiDi",
+          "paper_designation": "Microdatabase Direct Investment (MiDi)",
+          "usage": "Beschäftigung und internationale Unternehmensbeteiligungen; gemeinsame Unternehmenskennungen mit SITS, Anbindung von USTAN über eine Bundesbank-Zuordnungstabelle.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Eppinger, P. S. (2019). Service offshoring and firm employment. Journal of International Economics, 117, 209–228.",
+              "link": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4557325",
+              "pdf_page": "6-8",
+              "section": "2.1 Data sources (MiDi); 2.2 Data preparation (Firmen-ID und Verknüpfung mit USTAN)",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "S. 6, Abschnitt 2.1 „Data sources“: Die Microdatabase Direct Investment (MiDi) wird ausdrücklich als Datenquelle genannt. Sie enthält Informationen zu deutschen Unternehmen mit meldepflichtigen ausländischen Direktinvestitionsbeständen, darunter Beschäftigtenzahlen, Umsätze und internationale Beteiligungsverhältnisse. Die Autoren nutzen MiDi zur Erfassung multinationaler Unternehmen und ausländisch investierter Unternehmen sowie zur Identifikation verbundener Unternehmen in den Ländern und Branchen, in die Dienstleistungen ausgelagert werden. S. 7–8, Abschnitt 2.3 „Data preparation“: MiDi wird über gemeinsame Unternehmenskennungen direkt mit SITS verknüpft und über eine Zuordnungstabelle der Bundesbank mit USTAN verbunden. Aktive Verwendung bestätigt."
+        },
+        {
+          "dataset_id": "JANIS-Ustan",
+          "paper_designation": "Corporate Balance Sheet Statistics (USTAN)",
+          "usage": "Beschäftigungsangaben und Jahresabschlussdaten deutscher Firmen; im Paper ausdrücklich USTAN genannt und über eine Mapping-Tabelle mit SITS/MiDi verbunden.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Eppinger, P. S. (2019). Service offshoring and firm employment. Journal of International Economics, 117, 209–228.",
+              "link": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4557325",
+              "pdf_page": "6-8",
+              "section": "2.1 Data sources (im Paper USTAN); 2.2 Data preparation (Bundesbank-Mapping-Tabelle)",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "S. 6, Abschnitt 2.1 „Data sources“: Die Corporate Balance Sheet Statistics (USTAN) wird ausdrücklich als Datenquelle für Beschäftigungsinformationen deutscher Unternehmen genannt. Sie enthält detaillierte Bilanz- und Gewinn- und Verlustrechnungsdaten sowie die Anzahl der Beschäftigten. Die Autoren verwenden USTAN zur Bestimmung der Beschäftigung und zur Bereitstellung weiterer Kontrollvariablen aus den Unternehmensabschlüssen. Dabei werden konsolidierte Unternehmensabschlüsse und Abschlüsse mit verkürztem Geschäftsjahr ausgeschlossen. S. 7–8, Abschnitt 2.3 „Data preparation“: USTAN wird über eine von der Bundesbank bereitgestellte Zuordnungstabelle mit SITS und MiDi verbunden. Bei der Übernahme der Beschäftigungsinformationen wird USTAN gegenüber MiDi bevorzugt, da zusätzlich Bilanzinformationen für die empirische Analyse verfügbar sind. Aktive Verwendung bestätigt."
+        }
+      ],
+      "unlabeled_annotation": null,
+      "source_sheets": [
+        "gt_cases",
+        "gt_datsets"
+      ]
+    },
+    {
+      "gt_id": "GT_014",
+      "case_type": "combination",
+      "dataset_count": 2,
+      "research_question": "Welche Auswirkungen haben Finanzsanktionen auf Deutschlands grenzüberschreitende Kapitalströme und den Waren- und Dienstleistungshandel, und inwieweit entstehen zusätzliche Handelseffekte?",
+      "project_description": null,
+      "research_subject": null,
+      "paper": "Besedeš, Goldbach & Nitsch (2023)",
+      "period": "01/2001–09/2020",
+      "source_type": "intern",
+      "catalog_datasets_raw": "SITS; SIFCT",
+      "catalog_datasets": [
+        "SITS",
+        "SIFCT"
+      ],
+      "dataset_description": "Datensatz: SITS – grenzüberschreitender Dienstleistungshandel. SIFCT – internationale Finanz- und Kapitaltransaktionen.",
+      "linkage": {
+        "path_raw": "SITS (AWMUS_CD) ↔ SIFCT (AWMUS_CD)",
+        "no_link_documented": false,
+        "steps": [
+          {
+            "step": 1,
+            "dataset_a": {
+              "dataset_id": "SITS",
+              "identifiers": [
+                "AWMUS_CD"
+              ]
+            },
+            "dataset_b": {
+              "dataset_id": "SIFCT",
+              "identifiers": [
+                "AWMUS_CD"
+              ]
+            },
+            "basis": "gemeinsamer Unternehmensidentifikator"
+          }
+        ],
+        "explanation": "SITS (AWMUS_CD) ↔ SIFCT (AWMUS_CD) über den gemeinsamen Unternehmensidentifikator. Beide Datensätze verfügen laut Katalog über denselben Identifier."
+      },
+      "datasets": [
+        {
+          "dataset_id": "SITS",
+          "paper_designation": "International Trade in Services Statistics (SITS)",
+          "usage": "Monatliche Dienstleistungsexporte und -importe nach meldender Einheit, Dienstleistungsart und Partnerland; Untersuchung der Handelswirkungen von Finanzsanktionen.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Besedeš, T., Goldbach, S. und Nitsch, V. (2022): Smart or smash? The effect of financial sanctions on trade in goods and services. Discussion Paper No. 28/2022. Frankfurt am Main: Deutsche Bundesbank.",
+              "link": "https://www.bundesbank.de/resource/blob/894272/b43557666e44fffcac56b190daa86975/mL/2022-07-12-dkp-28-data.pdf",
+              "pdf_page": "6-7",
+              "section": "3.1 Data on sanctions and German cross-border activities (SITS, Dienstleistungshandel)",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "S. 6–7, Abschnitt 3.1 „Data on sanctions and German cross-border activities“: Die International Trade in Services Statistics (SITS) wird ausdrücklich als Datenquelle für den grenzüberschreitenden Dienstleistungshandel deutscher Unternehmen genannt. Sie enthält monatliche Transaktionsdaten zu Dienstleistungsimporten und -exporten nach meldender Einheit, Transaktionswert, Dienstleistungskategorie und Partnerland. Die Autoren verwenden die Daten zur Untersuchung der Auswirkungen von Finanzsanktionen auf den deutschen Dienstleistungshandel. Die ursprünglichen Unternehmensdaten werden für einen Großteil der Analysen auf Länder-Monats-Ebene aggregiert. S. 7–8, Abschnitt 3.2 „Descriptive statistics“: Die Autoren beschreiben die Dienstleistungsdaten anhand von Länder-Monats-Beobachtungen und berichten Umfang und Verteilung der sanktionierten und nicht sanktionierten Handelsströme."
+        },
+        {
+          "dataset_id": "SIFCT",
+          "paper_designation": "Statistics on International Financial and Capital Transactions (SIFCT)",
+          "usage": "Monatliche grenzüberschreitende Finanz- und Kapitaltransaktionen nach meldender Einheit, Partnerland und Transaktionstyp; Analyse der direkten Sanktionswirkungen auf Finanzströme.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Besedeš, T., Goldbach, S. und Nitsch, V. (2022): Smart or smash? The effect of financial sanctions on trade in goods and services. Discussion Paper No. 28/2022. Frankfurt am Main: Deutsche Bundesbank.",
+              "link": "https://www.bundesbank.de/resource/blob/894272/b43557666e44fffcac56b190daa86975/mL/2022-07-12-dkp-28-data.pdf",
+              "pdf_page": "6-7",
+              "section": "3.1 Data on sanctions and German cross-border activities (SIFCT, grenzüberschreitende Kapitalströme)",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "S. 7, Abschnitt 3.1 „Data on sanctions and German cross-border activities“: Die Statistics on International Financial and Capital Transactions (SIFCT) wird ausdrücklich als Datenquelle für grenzüberschreitende Finanz- und Kapitaltransaktionen genannt. Sie enthält monatliche Informationen zu meldepflichtigen internationalen Zahlungen deutscher Unternehmen, Privatpersonen und Finanzinstitute. Die Daten umfassen die meldende Einheit, das Partnerland, den Transaktionswert und die Art des Vermögenswerts. Die Autoren beschränken ihre Untersuchung auf Finanztransaktionen deutscher Investoren gegenüber ausländischen Akteuren. Dabei werden Kapitalexporte und Kapitalimporte berücksichtigt, um die Auswirkungen von Finanzsanktionen auf grenzüberschreitende Kapitalströme zu untersuchen"
+        }
+      ],
+      "unlabeled_annotation": null,
+      "source_sheets": [
+        "gt_cases",
+        "gt_datsets"
+      ]
+    },
+    {
+      "gt_id": "GT_015",
+      "case_type": "combination",
+      "dataset_count": 7,
+      "research_question": "Inwiefern haben die Anleihekäufe der EZB ab 2015 über die Portfolio-Umschichtung deutscher Banken deren Kreditvergabe an nichtfinanzielle Unternehmen und die gesamte Kreditaufnahme dieser Unternehmen beeinflusst?",
+      "project_description": "Ich möchte untersuchen, ob Anleihekäufe der Europäischen Zentralbank ab 2015 das Kreditangebot deutscher Banken an nichtfinanzielle Unternehmen erhöht haben. Dabei interessiert mich, ob Banken mit höheren Anleihebeständen vor Beginn der Maßnahmen ihre Kreditvergabe stärker ausweiteten und ob die betroffenen Unternehmen insgesamt mehr Kredite erhielten oder Kredite lediglich zwischen Banken verlagerten. Hierzu sollen bankbezogene Bilanz- und Wertpapierinformationen mit Kreditbeziehungen und Unternehmensmerkmalen über mehrere Jahre verknüpft werden.",
+      "research_subject": "Deutsche Banken und nichtfinanzielle Unternehmen; Bank-Unternehmen-Kreditbeziehungen",
+      "paper": "Eiblmeier (2025)",
+      "period": "2011–2018 (Wirkung der Anleihekäufe ab 2015)",
+      "source_type": null,
+      "catalog_datasets_raw": null,
+      "catalog_datasets": null,
+      "dataset_description": null,
+      "linkage": {
+        "path_raw": null,
+        "no_link_documented": null,
+        "steps": [],
+        "explanation": null
+      },
+      "datasets": [
+        {
+          "dataset_id": "PAPER-BISTA",
+          "paper_designation": "BISTA – Monthly Balance Sheet Statistics",
+          "usage": "Bankbilanzdaten als Grundgesamtheit; Bilanzsumme und Anleiheanteil zur Messung der vor QE bestehenden Exposition.",
+          "assignment_status": "Vorläufige Arbeitskennung",
+          "sources": [],
+          "review_note": "Nutzung explizit; DOI 10.12757/BBk.BISTA.99Q1-21Q4.01.01. Keine eindeutige Unterscheidung BISTA-DOM versus BISTA-MOF. Bereits vorhandene Arbeitskennung wiederverwendet; kein Katalog-Solltreffer."
+        },
+        {
+          "dataset_id": "SHS-Base plus",
+          "paper_designation": "SHS / Securities Holding Statistics",
+          "usage": "ISIN-spezifische Wertpapierbestände deutscher Banken zur Quantifizierung ihrer Anleihebestände und QE-Exposition.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [],
+          "review_note": "Exakte DOI 10.12757/Bbk.SHSBaseplus.05122112 belegt SHS-Base plus. Nur für diesen neuen Fall bestätigt; frühere offene Fälle bleiben separat zu prüfen."
+        },
+        {
+          "dataset_id": "CSDB",
+          "paper_designation": "Centralized Securities Database (CSDB)",
+          "usage": "Wertpapiermerkmale zu einzelnen ISINs; u. a. zur Unterscheidung von Schuld- und Eigenkapitalpositionen bei Bank-Firma-Verknüpfungen.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [],
+          "review_note": "Original benennt CSDB und DOI 10.12757/BBk.CSDB.200903-202012.02.01; Nutzungsnachweis auch auf PDF S. 9."
+        },
+        {
+          "dataset_id": "VJKRE",
+          "paper_designation": "Vierteljährliche Kreditnehmerstatistik (VJKRE)",
+          "usage": "Quartalsweise Kredite deutscher Banken an Wirtschaftsbranchen; liefert Branchenstruktur des Bankkreditportfolios.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [],
+          "review_note": "VJKRE wird ausdrücklich beschrieben, einschließlich DOI 10.12757/BBk.VJKRE.99Q1-21Q4.01.01. Nicht mit einzelvertraglichen Bank-Firma-Krediten aus MIO verwechseln."
+        },
+        {
+          "dataset_id": "MaMFI",
+          "paper_designation": "Selected Master Data for MFIs (MaMFI)",
+          "usage": "Bankenstammdaten zur Identifikation und Bereinigung von Instituten, die durch Insolvenz oder Fusion aus dem Panel ausscheiden.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [],
+          "review_note": "Expliziter Datensatzname und DOI 10.12757/Bbk.MaMFI.199901-202106.01.01. Nebenfunktion im Datenaufbau, nicht primäres Outcome."
+        },
+        {
+          "dataset_id": "BAKIS-M",
+          "paper_designation": "MIO / Millionenkreditevidenz",
+          "usage": "Quartalsweise gemeldete größere Kredit-/Exposure-Beziehungen zwischen deutschen Banken und einzelnen Kreditnehmern; Grundlage der Bank-Firma-Analyse.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [],
+          "review_note": "Original: MIO (Millionenkreditevidenz); entspricht im Katalog BAKIS-M (Millionenkreditevidenz / Credit register of loans of €1m or more). Schwelle: bis Ende 2014 1,5 Mio. €, danach 1 Mio. €. In einzelnen Meldungen auch Schuld-/Eigenkapitalinstrumente, per CSDB abgegrenzt."
+        },
+        {
+          "dataset_id": "JANIS-Ustan",
+          "paper_designation": "JANIS – individuelle Jahresabschlüsse nichtfinanzieller Unternehmen",
+          "usage": "Jahresabschlüsse und Firmenmerkmale; auf Unternehmensebene zur Erstellung und Validierung des Bank-Firma-Panels verwendet.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [],
+          "review_note": "Paper verwendet ausdrücklich JANIS; Katalogeintrag JANIS-Ustan enthält JANIS als Komponente (nicht automatisch Ustan). DOI 10.12757/Bbk.JANIS.9722.11.11; nur JANIS-Teil bestätigt."
+        }
+      ],
+      "unlabeled_annotation": "Arvand",
+      "source_sheets": [
+        "gt_all_for_prompt"
+      ]
+    },
+    {
+      "gt_id": "GT_016",
+      "case_type": "combination",
+      "dataset_count": 3,
+      "research_question": "Wie hoch ist die direkte Exposition deutscher Banken gegenüber klimabezogenen Transitionsrisiken aus Unternehmenskrediten, und wie unterscheidet sie sich nach Wirtschaftssektor, Bankengruppe und Bankgröße?",
+      "project_description": "Ich möchte untersuchen, welchen Klimatransitionsrisiken deutsche Banken durch ihre Kreditvergabe an unterschiedliche Wirtschaftssektoren ausgesetzt sind. Dabei sollen die sektoralen Kreditvolumina mit Emissionsinformationen verglichen und Unterschiede zwischen Bankengruppen und Bankgrößen untersucht werden. Mich interessiert insbesondere, wie stark Kredite auf emissionsintensive Branchen entfallen und welche Banken davon stärker betroffen sein könnten.",
+      "research_subject": "Deutscher Bankensektor; Kreditforderungen nach Wirtschaftssektoren und klimabezogene Transitionsrisiken",
+      "paper": "D’Orazio, Hertel & Kasbrink (2022)",
+      "period": "2008–2018",
+      "source_type": null,
+      "catalog_datasets_raw": null,
+      "catalog_datasets": null,
+      "dataset_description": null,
+      "linkage": {
+        "path_raw": null,
+        "no_link_documented": null,
+        "steps": [],
+        "explanation": null
+      },
+      "datasets": [
+        {
+          "dataset_id": "VJKRE",
+          "paper_designation": "Quarterly Borrowers Statistic (QBS) / VJKRE",
+          "usage": "Kreditforderungen deutscher Banken nach inländischem Wirtschaftssektor und Quartal; Ausgangsdaten für die sektorale Klimarisiko-Exposition.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [],
+          "review_note": "QBS = Quarterly Borrowers Statistics / Vierteljährliche Kreditnehmerstatistik; in Data Disclosure namentlich und mit offizieller VJKRE-Datensatzseite nachgewiesen."
+        },
+        {
+          "dataset_id": "MaMFI",
+          "paper_designation": "Selected Master Data for MFIs (MaMFI)",
+          "usage": "Bankenstammdaten zur Klassifikation nach privaten Banken, Sparkassen/Landesbanken und Kreditgenossenschaften.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [],
+          "review_note": "Nennung in Tabelle 2, Abschnitt 3.1 und Datenoffenlegung; DOI 10.12757/Bbk.MaMFI.199901-202106.01.01."
+        },
+        {
+          "dataset_id": "PAPER-BISTA",
+          "paper_designation": "Monthly Balance Sheet Statistics (BISTA)",
+          "usage": "Bankbilanzsummen zur Bestimmung und Klassifizierung der Größenklassen der Banken.",
+          "assignment_status": "Vorläufige Arbeitskennung",
+          "sources": [],
+          "review_note": "Die Studie belegt BISTA und DOI 10.12757/BBk.BISTA.99Q1-20Q4.01.01, jedoch nicht sicher die Katalogvarianten DOM/MOF. Wiederverwendete Arbeitskennung; kein bestätigter Katalogtreffer."
+        }
+      ],
+      "unlabeled_annotation": "Arvand",
+      "source_sheets": [
+        "gt_all_for_prompt"
+      ]
+    },
+    {
+      "gt_id": "GT_020",
+      "case_type": "combination",
+      "dataset_count": 2,
+      "research_question": "Wie beeinflussten die Anleihekäufe des Eurosystems die Portfolioumschichtungen verschiedener Anlegergruppen im Euroraum und die Renditen von Staatsanleihen?",
+      "project_description": null,
+      "research_subject": null,
+      "paper": "Koijen, Koulischer, Nguyen & Yogo (2021)",
+      "period": "2013 Q4–2017 Q4 (Wertpapierbestände; QE-Käufe ab März 2015)",
+      "source_type": "extern",
+      "catalog_datasets_raw": "SHS-DB; CSDB",
+      "catalog_datasets": [
+        "SHS-DB",
+        "CSDB"
+      ],
+      "dataset_description": "Datensatz: SHS-DB / SHS-S – sektorale Wertpapierbestände nach Anlegergruppe und ISIN. CSDB – Wertpapiermerkmale und Marktpreise.",
+      "linkage": {
+        "path_raw": "SHS-DB (ISIN) ↔ CSDB (ISIN)",
+        "no_link_documented": false,
+        "steps": [
+          {
+            "step": 1,
+            "dataset_a": {
+              "dataset_id": "SHS-DB",
+              "identifiers": [
+                "ISIN"
+              ]
+            },
+            "dataset_b": {
+              "dataset_id": "CSDB",
+              "identifiers": [
+                "ISIN"
+              ]
+            },
+            "basis": "gemeinsame Wertpapierkennung"
+          }
+        ],
+        "explanation": "SHS-DB / SHS-S (ISIN) ↔ CSDB (ISIN) über die gemeinsame Wertpapierkennung."
+      },
+      "datasets": [
+        {
+          "dataset_id": "SHS-DB",
+          "paper_designation": "Securities Holding Statistics (SHS), sektorale Wertpapierbestände (SHS-S)",
+          "usage": "Quartalsweise Wertpapierbestände nach ISIN, Anlegersektor und Sitzland im Euroraum; Grundlage der Analyse von Portfolioumschichtungen und Risikopositionen während der Wertpapierankäufe.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Koijen, Koulischer, Nguyen & Yogo (2021): Inspecting the Mechanism of Quantitative Easing in the Euro Area; NBER Working Paper 26152, Fassung März 2021 (später JFE 140(1), 1–20)",
+              "link": "https://www.nber.org/papers/w26152",
+              "pdf_page": "7–8",
+              "section": "3.1 Portfolio holdings",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "Gedruckt S. 7–8 = PDF S. 8–9: Securities Holding Statistics mit quartalsweisen ISIN-Beständen für Anlegersektoren und Länder 2013Q4–2017Q4. Im Paper kein explizites Kürzel SHS-S; unabhängiger Modul-Nachweis in Boermans & Swinkels (2026), DOI https://doi.org/10.1111/joes.70012, SHS-Studientabelle mit Koijen (2021) = SHS-S. Offen: konkrete interne Länderabgrenzung des verfügbaren Zugangs."
+        },
+        {
+          "dataset_id": "CSDB",
+          "paper_designation": "Centralised Securities Database (CSDB)",
+          "usage": "ISIN-bezogene Wertpapiermerkmale und Marktpreise (insbesondere Emittenten-/Instrumentinformationen) zur Klassifikation von Wertpapieren und zur Auswertung von Renditen und Portfolios; Ergänzung zu den SHS-Beständen.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Koijen, Koulischer, Nguyen & Yogo (2021): Inspecting the Mechanism of Quantitative Easing in the Euro Area; NBER Working Paper 26152, Fassung März 2021 (später JFE 140(1), 1–20)",
+              "link": "https://www.nber.org/papers/w26152",
+              "pdf_page": "8–9",
+              "section": "3.2 Asset prices and characteristics; 3.2.1 Asset classes",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "Gedruckt S. 8–9 = PDF S. 9–10: CSDB liefert Wertpapierpreise und -merkmale; Wertpapiertypen/Eligibilität werden anhand CSDB und zusätzlicher Eurosystem-Quelle klassifiziert. Verbindung über ISIN; keine unbewiesene technische Verbindung zu weiteren Katalogdatensätzen."
+        }
+      ],
+      "unlabeled_annotation": null,
+      "source_sheets": [
+        "gt_cases",
+        "gt_datsets"
+      ]
+    },
+    {
+      "gt_id": "GT_023",
+      "case_type": "combination",
+      "dataset_count": 3,
+      "research_question": "Wie hängt die internationale Verflechtung deutscher Unternehmen über den grenzüberschreitenden Dienstleistungshandel, ausländische Direktinvestitionen sowie internationale Finanz- und Kapitaltransaktionen mit ihrer Exposition gegenüber ausländischen wirtschaftlichen Schocks zusammen?",
+      "project_description": null,
+      "research_subject": null,
+      "paper": "Boddin et al (2025)",
+      "period": "2011–2020",
+      "source_type": "intern",
+      "catalog_datasets_raw": "SITS; MiDi; SIFCT",
+      "catalog_datasets": [
+        "SITS",
+        "MiDi",
+        "SIFCT"
+      ],
+      "dataset_description": "Datensatz: SITS – grenzüberschreitender Dienstleistungshandel. MiDi – internationale Direktinvestitionen und Beteiligungsstrukturen. SIFCT – internationale Finanz- und Kapitaltransaktionen.",
+      "linkage": {
+        "path_raw": "SITS (AWMUS_CD) ↔ MiDi (AWMUS_CD) ↔ SIFCT (AWMUS_CD)",
+        "no_link_documented": false,
+        "steps": [
+          {
+            "step": 1,
+            "dataset_a": {
+              "dataset_id": "SITS",
+              "identifiers": [
+                "AWMUS_CD"
+              ]
+            },
+            "dataset_b": {
+              "dataset_id": "MiDi",
+              "identifiers": [
+                "AWMUS_CD"
+              ]
+            },
+            "basis": "gemeinsamer Unternehmensidentifikator"
+          },
+          {
+            "step": 2,
+            "dataset_a": {
+              "dataset_id": "MiDi",
+              "identifiers": [
+                "AWMUS_CD"
+              ]
+            },
+            "dataset_b": {
+              "dataset_id": "SIFCT",
+              "identifiers": [
+                "AWMUS_CD"
+              ]
+            },
+            "basis": "gemeinsamer Unternehmensidentifikator"
+          }
+        ],
+        "explanation": "SITS (AWMUS_CD) ↔ MiDi (AWMUS_CD) ↔ SIFCT (AWMUS_CD) über den gemeinsamen Unternehmensidentifikator. Alle drei Datensätze verfügen laut Katalog über denselben Identifier. Die tatsächliche gemeinsame Verknüpfung aller drei Datensätze ist durch den vorliegenden Paper-Nachweis nicht abschließend belegt."
+      },
+      "datasets": [
+        {
+          "dataset_id": "SITS",
+          "paper_designation": "Statistics on International Trade in Services (SITS)",
+          "usage": "Grenzüberschreitende Dienstleistungsimporte und -exporte nach Unternehmen, Dienstleistungsart und Partnerland",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Kolb, Mokinski & Unger (2021): Corporate debt in Germany in the course of the COVID-19 pandemic: An evaluation based on the AnaCredit dataset",
+              "link": "https://www.bundesbank.de/resource/blob/890032/f25c8f09e8af67612eb8377cbe196a84/mL/2021-07-technical-paper-data.pdf",
+              "pdf_page": "5; 8; 13–15",
+              "section": "2.5 JANIKA; 3.1 Developments for all non-financial corporations; Appendix, Figures 8–10",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "S. 5, Abschnitt 2.5: JANIKA als ergänzende Datenquelle für historische Vergleiche und zur Validierung von AnaCredit beschrieben; S. 8, Figure 3: eigene Berechnung und Gegenüberstellung der Bankverschuldungsquoten; S. 13–15, Appendix/Figures 8–10: empirischer Vergleich von JANIKA und AnaCredit auf Einzelunternehmensebene mittels Streudiagrammen und Regressionsanalysen. Aktive Verwendung bestätigt."
+        },
+        {
+          "dataset_id": "MiDi",
+          "paper_designation": "Microdatabase Direct Investment (MiDi)",
+          "usage": "Ausländische Direktinvestitionen und Beteiligungsverhältnisse deutscher Unternehmen",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Kolb, Mokinski & Unger (2021): Corporate debt in Germany in the course of the COVID-19 pandemic: An evaluation based on the AnaCredit dataset",
+              "link": "https://www.bundesbank.de/resource/blob/890032/f25c8f09e8af67612eb8377cbe196a84/mL/2021-07-technical-paper-data.pdf",
+              "pdf_page": "2; 7–8; 13–15",
+              "section": "2.2 AnaCredit; 3.1 Developments for all non-financial corporations; Appendix, Figures 8–10",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "S. 2, Abschnitt 2.2: AnaCredit als zentrale Datenquelle der Untersuchung beschrieben; S. 7–8, Abschnitt 3.1: eigene Analysen zu Kreditbeständen, Bankverschuldungsquoten und Kreditzinsen; S. 13–15, Appendix/Figures 8–10: unternehmensbezogener Vergleich mit JANIKA zur Überprüfung der Datenqualität. Aktive Verwendung als Hauptdatensatz bestätigt."
+        },
+        {
+          "dataset_id": "SIFCT",
+          "paper_designation": "Statistics on International Financial and Capital Transactions (SIFCT)",
+          "usage": "Internationale Finanz- und Kapitaltransaktionen sowie Kapitalerträge nach Unternehmen und Partnerland",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Boddin et al. (2025), Combined International Trade and Investment Data (CITID) – A New Innovative and Comprehensive Data Landscape for Germany",
+              "link": "https://www.degruyterbrill.com/document/doi/10.1515/jbnst-2024-0024/pdf?licenseType=open-access",
+              "pdf_page": "342",
+              "section": "2.1.3 Statistics on International Financial and Capital Transactions (SIFCT)",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "SIFCT wird in Abschnitt 2.1.3 (Zeitschriftenseiten 342–343) ausdrücklich als Bestandteil der CITID-Datenlandschaft beschrieben. Die Daten zu internationalen Finanz- und Kapitaltransaktionen sowie Kapitalerträgen werden hinsichtlich Erhebung, Aggregation und Inhalt erläutert. Die Datenquelle ist explizit bestätigt; eine eigene empirische Analyse mit SIFCT findet in diesem Paper nicht statt."
+        }
+      ],
+      "unlabeled_annotation": null,
+      "source_sheets": [
+        "gt_cases",
+        "gt_datsets"
+      ]
+    },
+    {
+      "gt_id": "GT_024",
+      "case_type": "combination",
+      "dataset_count": 3,
+      "research_question": "Inwiefern beeinflusst die Bereitstellung von Informationen über das geldpolitische Zinsniveau die Zinserwartungen, Kreditaufnahme und Investitionstätigkeit deutscher Unternehmen, und welche Unterschiede bestehen dabei zwischen Unternehmen unterschiedlicher Größe?",
+      "project_description": null,
+      "research_subject": null,
+      "paper": "Bartscher et al. (2026)",
+      "period": "2018–2024 (empirische Unternehmensdaten); Informationsexperiment 2021–2022",
+      "source_type": "extern",
+      "catalog_datasets_raw": "BOP-F; AnaCredit; JANIS-Ustan",
+      "catalog_datasets": [
+        "BOP-F",
+        "AnaCredit",
+        "JANIS-Ustan"
+      ],
+      "dataset_description": "Datensatz: BOP-F – Unternehmensbefragungen und Zinserwartungen. JANIS-Ustan – Jahresabschluss- und Bilanzdaten.",
+      "linkage": {
+        "path_raw": "BOP-F (BBK_SAMPLE_KEY) ↔ AnaCredit (RIAD); BOP-F (BBK_SAMPLE_KEY) ↔ JANIS-Ustan (JANIS_CD / USTAN_CD)",
+        "no_link_documented": false,
+        "steps": [
+          {
+            "step": 1,
+            "dataset_a": {
+              "dataset_id": "BOP-F",
+              "identifiers": [
+                "BBK_SAMPLE_KEY"
+              ]
+            },
+            "dataset_b": {
+              "dataset_id": "AnaCredit",
+              "identifiers": [
+                "RIAD"
+              ]
+            },
+            "basis": "im Mapping hinterlegte Zuordnung von BBK_SAMPLE_KEY zu RIAD"
+          },
+          {
+            "step": 2,
+            "dataset_a": {
+              "dataset_id": "BOP-F",
+              "identifiers": [
+                "BBK_SAMPLE_KEY"
+              ]
+            },
+            "dataset_b": {
+              "dataset_id": "JANIS-Ustan",
+              "identifiers": [
+                "JANIS_CD",
+                "USTAN_CD"
+              ]
+            },
+            "basis": "im Mapping hinterlegte Identifier-Zuordnungen"
+          }
+        ],
+        "explanation": "BOP-F (BBK_SAMPLE_KEY) ↔ JANIS-Ustan (JANIS_CD, USTAN_CD) über die im Mapping hinterlegten Identifier-Zuordnungen. Das Mapping enthält zusätzlich eine Zuordnung von BBK_SAMPLE_KEY zu RIAD, wodurch eine technische Verbindung zu AnaCredit möglich wäre. Die tatsächliche Verwendung von AnaCredit muss jedoch separat durch das Paper belegt werden."
+      },
+      "datasets": [
+        {
+          "dataset_id": "BOP-F",
+          "paper_designation": "Bundesbank Online Panel Firms (BOP-F)",
+          "usage": "Unternehmensbefragung; Erfassung von Zinserwartungen, Zinsunsicherheit, Unternehmenserwartungen und Unternehmensmerkmalen; Durchführung des randomisierten Informationsexperiments",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Bartscher et al. (2026): Causal Effects of Interest Rate Beliefs on Firm Decisions and Their Aggregate Implications, CESifo Working Paper No. 12442",
+              "link": "https://www.ifo.de/DocDL/cesifo1_wp12442.pdf",
+              "pdf_page": "6-7",
+              "section": "2 – Data, survey experiment, and sample; BOP-F und Survey experiment",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "PDF S. 9–11 (gedruckt S. 6–8), Abschnitt 2 „Data, survey experiment, and sample“: BOP-F wird ausdrücklich als quartalsweise Unternehmensbefragung der Deutschen Bundesbank beschrieben. Die Autoren verwenden die erhobenen Zinserwartungen und Unternehmensmerkmale für ein randomisiertes Informationsexperiment (RCT) in Q4 2021 und Q1 2022 sowie eine separate Wiederholung in Q4 2022. Die Befragungsdaten werden über anonymisierte Unternehmenskennungen mit administrativen Kredit- und Bilanzdaten verknüpft. Aktive Verwendung bestätigt."
+        },
+        {
+          "dataset_id": "AnaCredit",
+          "paper_designation": "AnaCredit dataset",
+          "usage": "Kreditinformationen auf Unternehmensebene; ausstehende Kreditvolumina, Zinssätze, Zinsbindung und Kreditlaufzeiten; Analyse der Kreditaufnahme",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Bartscher et al. (2026): Causal Effects of Interest Rate Beliefs on Firm Decisions and Their Aggregate Implications, CESifo Working Paper No. 12442",
+              "link": "https://www.ifo.de/DocDL/cesifo1_wp12442.pdf",
+              "pdf_page": "8",
+              "section": "2 – Data, survey experiment, and sample; Credit register and balance sheet data",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "PDF S. 11 (gedruckt S. 8), Abschnitt 2 „Credit register and balance sheet data“: AnaCredit wird ausdrücklich als harmonisierte Unternehmenskreditdatenbank beschrieben. Die Autoren verwenden monatliche Kreditinformationen deutscher Unternehmen von September 2018 bis 2024. Erfasst werden ausstehende Kreditbeträge, Zinssätze, Zinsbindung und Laufzeiten. Die Daten werden auf Unternehmensebene aggregiert und mit den BOP-F-Befragungsdaten verknüpft, um die Auswirkungen des Informationsexperiments auf die tatsächliche Kreditaufnahme zu untersuchen. Aktive Verwendung bestätigt."
+        },
+        {
+          "dataset_id": "JANIS-Ustan",
+          "paper_designation": "Jahresabschlussdatenbank der Deutschen Bundesbank",
+          "usage": "Unternehmensbilanzdaten; Gesamtvermögen, Anlagevermögen, Fremdkapital, Eigenkapital und Beschäftigtenzahl; Analyse der Investitionstätigkeit und Unternehmensentwicklung",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Bartscher et al. (2026): Causal Effects of Interest Rate Beliefs on Firm Decisions and Their Aggregate Implications, CESifo Working Paper No. 12442",
+              "link": "https://www.ifo.de/DocDL/cesifo1_wp12442.pdf",
+              "pdf_page": "8",
+              "section": "2 – Data, survey experiment, and sample; Credit register and balance sheet data",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "PDF S. 11 (gedruckt S. 8), Abschnitt 2 „Credit register and balance sheet data“: Die Jahresabschlussdaten deutscher nichtfinanzieller Unternehmen aus JANIS werden ausdrücklich als ergänzende Datenquelle genannt. Die Autoren verwenden Bilanzinformationen von 2018 bis 2024 zu Gesamtvermögen, Anlagevermögen, Fremdkapital, Eigenkapital und Beschäftigtenzahl. Die Daten werden mit den BOP-F-Befragungsdaten verknüpft und zur Untersuchung der tatsächlichen Investitionstätigkeit sowie zur Überprüfung der Unternehmensangaben verwendet. Aktive Verwendung bestätigt."
+        }
+      ],
+      "unlabeled_annotation": null,
+      "source_sheets": [
+        "gt_cases",
+        "gt_datsets"
+      ]
+    },
+    {
+      "gt_id": "GT_025",
+      "case_type": "combination",
+      "dataset_count": 2,
+      "research_question": "Wie beeinflussen die Größe, Produktivität und internationale Produktionsstruktur deutscher multinationaler Unternehmen deren Patentierungsaktivitäten hinsichtlich Umfang, technologischer Ausrichtung, Qualität und geografischer Verteilung, und inwiefern hängen die Standorte ihrer Innovationstätigkeiten mit ihren internationalen Produktionsstandorten zusammen?",
+      "project_description": null,
+      "research_subject": null,
+      "paper": "Gumpert, Manova, Rujan & Schnitzer (2025)",
+      "period": "1999–2016",
+      "source_type": "extern",
+      "catalog_datasets_raw": "MiDi; PATSTAT Global",
+      "catalog_datasets": [
+        "MiDi",
+        "PATSTAT Global"
+      ],
+      "dataset_description": "Datensatz: MiDi – internationale Unternehmensbeteiligungen, Tochtergesellschaften und Produktionsstandorte. PATSTAT Global – Patentinformationen, Patentfamilien und technologische Klassifikationen.",
+      "linkage": {
+        "path_raw": "Keine Identifier-Zuordnung zwischen MiDi (AWMUS_CD) und PATSTAT Global (PATSTAT_CD) im vorliegenden Mapping hinterlegt.",
+        "no_link_documented": true,
+        "steps": [
+          {
+            "step": 1,
+            "dataset_a": {
+              "dataset_id": "MiDi",
+              "identifiers": [
+                "AWMUS_CD"
+              ]
+            },
+            "dataset_b": {
+              "dataset_id": "PATSTAT Global",
+              "identifiers": [
+                "PATSTAT_CD"
+              ]
+            },
+            "basis": null
+          }
+        ],
+        "explanation": "MiDi (AWMUS_CD) ↔ PATSTAT Global (PATSTAT_CD). Im vorliegenden Mapping ist keine direkte oder indirekte Identifier-Zuordnung zwischen diesen Kennungen hinterlegt. Eine mögliche Verknüpfung über weitere Unternehmenskennungen oder externe Zuordnungstabellen ist anhand der verfügbaren Informationen nicht nachgewiese"
+      },
+      "datasets": [
+        {
+          "dataset_id": "MiDi",
+          "paper_designation": "MiDi",
+          "usage": "Internationale Beteiligungsstrukturen deutscher Unternehmen, ausländische Tochtergesellschaften, Standorte, Umsatz und Beschäftigung; Grundlage zur Bestimmung der globalen Produktionsnetzwerke und Unternehmensgröße",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Gumpert et al. (2025), Multinational firms and global innovation",
+              "link": "https://researchonline.lse.ac.uk/id/eprint/141746/1/dp2083.pdf",
+              "pdf_page": "1",
+              "section": "Introduction",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "MiDi liefert die Unternehmens- und Beteiligungsdaten deutscher multinationaler Unternehmen. Verwendet werden Informationen zu Muttergesellschaften, ausländischen Tochtergesellschaften, Beteiligungsstrukturen, Länderstandorten, Umsatz und Beschäftigung. Die Daten werden zur Konstruktion der globalen Produktionsnetzwerke und zur Berechnung der Unternehmensgröße herangezogen."
+        },
+        {
+          "dataset_id": "PATSTAT Global",
+          "paper_designation": "PATSTAT Global",
+          "usage": "Patentfamilien, Anmeldeinformationen, Erfinderstandorte und technologische Klassifikationen.",
+          "assignment_status": "Bestätigt (Katalog)",
+          "sources": [
+            {
+              "origin_sheet": "gt_datsets",
+              "citation": "Gumpert et al. (2025), Multinational firms and global innovation",
+              "link": "https://researchonline.lse.ac.uk/id/eprint/141746/1/dp2083.pdf",
+              "pdf_page": "1",
+              "section": "Introduction",
+              "evidence_type": null
+            }
+          ],
+          "review_note": "PATSTAT liefert Patentfamilien, Anmeldeinformationen, Erfinderstandorte und technologische Klassifikationen. Die Autoren untersuchen damit Innovationsintensität, Patentqualität, grundlegende und angewandte Innovation sowie internationale Forschungsstandorte."
+        }
+      ],
+      "unlabeled_annotation": null,
+      "source_sheets": [
+        "gt_cases",
+        "gt_datsets"
+      ]
+    }
+  ],
+  "dataset_usage_summary": [
+    {
+      "dataset_id": "AnaCredit",
+      "used": 1,
+      "confirmed": 1,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "AUSTA",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "AUSTANB",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "BAKIS-M",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "BAKIS-W",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "BISTA-DOM",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "BISTA-MOF",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "BLS",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "BOP-F",
+      "used": 2,
+      "confirmed": 2,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "BOP-HH",
+      "used": 1,
+      "confirmed": 1,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "CSDB",
+      "used": 3,
+      "confirmed": 3,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "FLS",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "GuV",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "Ida",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "IFS-Base",
+      "used": 1,
+      "confirmed": 1,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "iMIR",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "JANIFU-Geo 3",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "JANIKA",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "JANIS-Ustan",
+      "used": 3,
+      "confirmed": 3,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "MaMFI",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "MaMFI-FIL",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "MiDi",
+      "used": 4,
+      "confirmed": 4,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "MiFID",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "MiFIR",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "MMSR",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "PATSTAT",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "PHF",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "RWI-GEO-RED",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "SHS-Base plus",
+      "used": 2,
+      "confirmed": 2,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "SHS-DB",
+      "used": 1,
+      "confirmed": 1,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "SIFCT",
+      "used": 2,
+      "confirmed": 2,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "SITS",
+      "used": 3,
+      "confirmed": 3,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "VJKRE",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    },
+    {
+      "dataset_id": "ZISTA",
+      "used": 0,
+      "confirmed": 0,
+      "open_or_unproven": 0
+    }
+  ]
+}

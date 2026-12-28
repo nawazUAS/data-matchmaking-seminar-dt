@@ -6,6 +6,11 @@ Jede Angabe trägt ihre Herkunft (`Origin`) und eine Sicherheitsstufe (`Confiden
 - USER:     vom Nutzer eingegeben oder bestätigt,
 - UNKNOWN:  noch unbekannt (wird als Rückfrage angeboten).
 
+Zusätzlich trägt jede Angabe eine Priorität (`Priority`: zwingend / gewünscht / optional) mit eigener Herkunft,
+Sicherheit und kurzer Begründung (`Prioritized`). Die Priorität beschreibt die fachliche Bedeutung für die
+Forschungsfrage; die Datensatzsuche wertet sie aus (Suchbegriffe, K.-o. nur bei zwingendem Zeitraum, Darstellung
+der Bedarfsabdeckung).
+
 Das Profil enthält bewusst keine Datensatznamen, Identifikatoren oder Verknüpfungen.
 Diese stammen ausschließlich aus dem Katalog (`data/datasets.json`, `data/mapping.json`).
 """
@@ -51,6 +56,21 @@ ROLE_LABELS: dict[str, str] = {
 }
 
 
+class Priority(StrEnum):
+    """Fachliche Bedeutung einer Anforderung für die konkrete Forschungsfrage."""
+
+    MANDATORY = "mandatory"   # unverzichtbar: ohne sie ist ein Datensatz für diese Anforderung ungeeignet
+    PREFERRED = "preferred"   # gewünscht: verbessert die Untersuchung, ersetzbar durch vertretbare Alternative
+    OPTIONAL = "optional"     # zusätzlicher Nutzen, für die Beantwortung nicht erforderlich
+
+
+PRIORITY_LABELS: dict[str, str] = {
+    Priority.MANDATORY: "Zwingend",
+    Priority.PREFERRED: "Gewünscht",
+    Priority.OPTIONAL: "Optional",
+}
+
+
 class Periodicity(StrEnum):
     """Periodizitäten des Katalogs, die als gewünschte Frequenz auswählbar sind."""
 
@@ -81,15 +101,44 @@ DEFAULT_QUESTIONS: dict[str, str] = {
     "analysis_levels": "Auf welcher Ebene soll analysiert werden "
                        "(z. B. einzelne Institute, Regionen, aggregiert)?",
 }
+# Rückfragen zur Priorität: nur zu bekannten Angaben, deren Einstufung unsicher ist (LLM-Analyse).
+PRIORITY_QUESTIONS: dict[str, str] = {
+    "required_information": "Welche der genannten Informationen sind für deine Untersuchung zwingend, "
+                            "welche nur wünschenswert?",
+    "time_period": "Ist der genannte Zeitraum für deine Untersuchung zwingend oder flexibel?",
+    "geographic_scope": "Ist die genannte Region zwingend oder nur ein Schwerpunkt?",
+}
 
 
-class Item(BaseModel):
+class Prioritized(BaseModel):
+    """Priorität einer Anforderung mit Herkunft, Sicherheit und Begründung.
+
+    Ohne abgeleitete Einstufung (Vorgabe) gilt „gewünscht“ mit geringer Sicherheit, nie „zwingend“.
+    """
+
+    priority: Priority = Priority.PREFERRED
+    priority_origin: Origin = Origin.UNKNOWN
+    priority_confidence: Confidence = Confidence.LOW
+    priority_rationale: Note = ""
+
+    def _settle_user_priority(self) -> None:
+        """Vom Nutzer eingegebene Angaben gelten mit ihrer (Vorgabe-)Priorität als vom Nutzer bestätigt."""
+        if getattr(self, "origin", None) == Origin.USER and self.priority_origin == Origin.UNKNOWN:
+            self.priority_origin, self.priority_confidence = Origin.USER, Confidence.HIGH
+
+
+class Item(Prioritized):
     """Eine einzelne Anforderungsangabe mit Herkunft und Sicherheit."""
 
     text: Text
     origin: Origin = Origin.INFERRED
     confidence: Confidence = Confidence.MEDIUM
     rationale: Note = ""
+
+    @model_validator(mode="after")
+    def _check(self) -> Item:
+        self._settle_user_priority()
+        return self
 
 
 class InformationNeed(Item):
@@ -99,7 +148,7 @@ class InformationNeed(Item):
     search_terms: list[Term] = Field(default_factory=list, max_length=15)
 
 
-class TimePeriod(BaseModel):
+class TimePeriod(Prioritized):
     start: int | None = Field(default=None, ge=1800, le=2100)
     end: int | None = Field(default=None, ge=1800, le=2100)
     origin: Origin = Origin.UNKNOWN
@@ -114,8 +163,11 @@ class TimePeriod(BaseModel):
             raise ValueError("Das Endjahr darf nicht vor dem Startjahr liegen.")
         if self.start is None:
             self.origin, self.confidence = Origin.UNKNOWN, Confidence.LOW
+            if self.priority == Priority.MANDATORY:  # ohne Wert gibt es nichts, was zwingend sein könnte
+                self.priority = Priority.PREFERRED
         elif self.origin == Origin.UNKNOWN:
             self.origin = Origin.USER
+        self._settle_user_priority()
         return self
 
     @property
@@ -123,7 +175,7 @@ class TimePeriod(BaseModel):
         return self.start is not None
 
 
-class FrequencyRequirement(BaseModel):
+class FrequencyRequirement(Prioritized):
     values: list[Periodicity] = Field(default_factory=list, max_length=5)
     origin: Origin = Origin.UNKNOWN
     confidence: Confidence = Confidence.LOW
@@ -133,8 +185,11 @@ class FrequencyRequirement(BaseModel):
     def _check(self) -> FrequencyRequirement:
         if not self.values:
             self.origin, self.confidence = Origin.UNKNOWN, Confidence.LOW
+            if self.priority == Priority.MANDATORY:
+                self.priority = Priority.PREFERRED
         elif self.origin == Origin.UNKNOWN:
             self.origin = Origin.USER
+        self._settle_user_priority()
         return self
 
     @property
@@ -143,8 +198,11 @@ class FrequencyRequirement(BaseModel):
 
 
 class OpenQuestion(BaseModel):
+    """Rückfrage: `missing` = Angabe fehlt, `priority` = Angabe bekannt, aber ihre Priorität unsicher."""
+
     field: QuestionField
     question: Text
+    kind: Literal["missing", "priority"] = "missing"
 
 
 class RequirementProfile(BaseModel):
@@ -173,17 +231,28 @@ class RequirementProfile(BaseModel):
             return value.known
         return bool(value)
 
+    def priority_unclear(self, field: str) -> bool:
+        """Bekannte Angabe mit unsicherer, nicht optionaler Priorität (nur bei LLM-Analyse; Regeln können sie
+        nicht ableiten und fragen deshalb nicht bei jeder Angabe nach)."""
+        if self.analysis_mode != "llm" or not self.is_known(field):
+            return False
+        value = getattr(self, field)
+        entries = [value] if field in ("time_period", "frequency") else value
+        return any(e.priority != Priority.OPTIONAL and e.priority_confidence == Confidence.LOW for e in entries)
+
     def refresh_open_questions(self) -> RequirementProfile:
-        """Rückfragen nur zu weiterhin unbekannten Feldern (höchstens `MAX_OPEN_QUESTIONS`).
+        """Rückfragen zu unbekannten Feldern und zu bekannten Angaben mit unsicherer Priorität
+        (höchstens `MAX_OPEN_QUESTIONS`, je Feld eine; nie zu rein optionalen Angaben).
 
         Formulierungen des LLM bleiben erhalten, solange das Feld unbekannt ist.
         """
-        vorhanden = {q.field: q.question for q in self.open_questions}
+        vorhanden = {q.field: q.question for q in self.open_questions if q.kind == "missing"}
         neu: list[OpenQuestion] = []
         for field in QUESTION_PRIORITY:
-            if self.is_known(field):
-                continue
-            neu.append(OpenQuestion(field=field, question=vorhanden.get(field, DEFAULT_QUESTIONS[field])))
+            if not self.is_known(field):
+                neu.append(OpenQuestion(field=field, question=vorhanden.get(field, DEFAULT_QUESTIONS[field])))
+            elif self.priority_unclear(field):
+                neu.append(OpenQuestion(field=field, question=PRIORITY_QUESTIONS[field], kind="priority"))
             if len(neu) >= MAX_OPEN_QUESTIONS:
                 break
         self.open_questions = neu

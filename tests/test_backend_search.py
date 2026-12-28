@@ -6,7 +6,7 @@ import json
 
 from backend.models.options import SearchFilters
 from backend.models.requirements import (
-    FrequencyRequirement, InformationNeed, Item, Periodicity, RequirementProfile, TimePeriod,
+    FrequencyRequirement, InformationNeed, Item, Periodicity, Priority, RequirementProfile, TimePeriod,
 )
 from backend.models.results import Status
 from backend.services import metadata_checks as mc
@@ -169,7 +169,9 @@ def test_time_filter_excludes_only_documented_non_overlap(make_catalog):
         raw_dataset("OPEN", name="Credit open", start_year=2000),  # Ende nicht dokumentiert
     ])
     s, _ = _search(cat, None)
-    p = profile(research_question="credit", search_terms=["credit"], time_period=TimePeriod(start=2005, end=2010))
+    # Ausschluss (KO) nur bei zwingendem Zeitraum (siehe tests/test_priority_search.py für den nicht zwingenden Fall)
+    p = profile(research_question="credit", search_terms=["credit"],
+                time_period=TimePeriod(start=2005, end=2010, priority=Priority.MANDATORY))
     out = s.search(p)
     ex = {e.abbreviation: e.reason for e in out.excluded}
     assert set(ex) == {"OLD", "NEW"}

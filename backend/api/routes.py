@@ -7,9 +7,10 @@ import logging
 from collections.abc import Iterator
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import RedirectResponse, StreamingResponse
 
 from ..container import Services
+from ..models.options import RecommendOptions
 from ..models.requirements import RequirementProfile
 from ..models.results import RecommendationResponse, SearchResponse
 from .schemas import (
@@ -24,11 +25,23 @@ def services(request: Request) -> Services:
     return request.app.state.services
 
 
+def _analysis_method(s: Services, requested: str) -> str:
+    """Nutzersicht: immer LLM (Fallback auf Regeln steckt in `ResearchAnalyzer`); nur die Entwicklersicht wählt frei."""
+    return requested if s.settings.developer_mode else "llm"
+
+
+def _options(s: Services, options: RecommendOptions) -> RecommendOptions:
+    """Nutzersicht: immer hybride Suche (Fallback auf BM25 steckt in `DatasetSearch`); nur die Entwicklersicht wählt frei."""
+    if s.settings.developer_mode:
+        return options
+    return options.model_copy(update={"search_method": "hybrid"})
+
+
 @router.get("/health", response_model=HealthResponse)
 def health(request: Request) -> HealthResponse:
     s = services(request)
     return HealthResponse(
-        status="ok", llm_configured=s.analyzer.llm_configured,
+        status="ok", developer_mode=s.settings.developer_mode, llm_configured=s.analyzer.llm_configured,
         semantic_search_configured=s.embeddings.configured,
         datasets=len(s.catalog.datasets),
         mapping_pairs=sum(len(v) for v in s.catalog.graph.adj.values()) // 2)
@@ -43,8 +56,9 @@ def catalog_options(request: Request) -> CatalogOptions:
 
 @router.post("/analyze", response_model=RequirementProfile)
 def analyze(body: AnalyzeRequest, request: Request) -> RequirementProfile:
+    s = services(request)
     try:
-        return services(request).analyzer.analyze(body.question, body.method)
+        return s.analyzer.analyze(body.question, _analysis_method(s, body.method))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -55,11 +69,12 @@ def analyze_stream(body: AnalyzeRequest, request: Request) -> StreamingResponse:
 
     Vorschau-Zeilen sind kein Anforderungsprofil. Nur `final` ist ein vollständig validiertes Profil.
     """
-    analyzer = services(request).analyzer
+    s = services(request)
+    method = _analysis_method(s, body.method)
 
     def lines() -> Iterator[str]:
         try:
-            for kind, payload in analyzer.analyze_stream(body.question, body.method):
+            for kind, payload in s.analyzer.analyze_stream(body.question, method):
                 data = payload.model_dump(mode="json") if kind == "final" else payload
                 yield json.dumps({"type": kind, "data": data}, ensure_ascii=False) + "\n"
         except Exception as exc:  # keine Details an den Nutzer; Ursache nur im Log
@@ -79,12 +94,27 @@ def refresh_profile(body: ProfileRequest) -> RequirementProfile:
 @router.post("/search", response_model=SearchResponse)
 def search(body: SearchRequest, request: Request) -> SearchResponse:
     s = services(request)
-    outcome = s.search.search(body.profile, body.filters, limit=body.options.top_datasets,
-                              method=body.options.search_method)
+    options = _options(s, body.options)
+    outcome = s.search.search(body.profile, body.filters, limit=options.top_datasets,
+                              method=options.search_method)
     return SearchResponse(search_mode=outcome.mode, query_terms=outcome.query_terms, datasets=outcome.cards,
                           excluded=outcome.excluded, notices=outcome.notices)
 
 
 @router.post("/recommend", response_model=RecommendationResponse)
 def recommend(body: SearchRequest, request: Request) -> RecommendationResponse:
-    return services(request).recommender.recommend(body.profile, body.filters, body.options)
+    s = services(request)
+    return s.recommender.recommend(body.profile, body.filters, _options(s, body.options))
+
+
+@router.get("/data-report/{abbreviation}")
+def data_report(abbreviation: str, request: Request) -> RedirectResponse:
+    """Leitet auf den neuesten Data Report (PDF) des Datensatzes bzw. auf dessen Seite weiter."""
+    s = services(request)
+    try:
+        url = s.catalog[abbreviation].url
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Datensatz nicht gefunden.") from exc
+    if not url:
+        raise HTTPException(status_code=404, detail="Für diesen Datensatz ist kein Data Report hinterlegt.")
+    return RedirectResponse(s.reports.resolve(url), status_code=302)

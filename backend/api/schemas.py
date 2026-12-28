@@ -28,6 +28,7 @@ class SearchRequest(BaseModel):
 
 class HealthResponse(BaseModel):
     status: str
+    developer_mode: bool
     llm_configured: bool
     semantic_search_configured: bool
     datasets: int

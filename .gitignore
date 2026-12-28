@@ -1,6 +1,5 @@
 # macOS / Office
 .DS_Store
-~$*
 
 # Secrets
 .env
@@ -19,3 +18,8 @@ __pycache__/
 .cache/
 .vercel
 .env*
+
+context/
+
+# Office-Sperrdateien
+~$*

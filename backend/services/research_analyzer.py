@@ -25,7 +25,7 @@ from typing import Literal, Protocol
 from backend.core.lexicon import CONCEPTS
 from backend.core.question_analysis import analyze_question, build_query_terms
 
-from ..models.llm_schema import LLMAnalysis, LLMInformationNeed, LLMItem
+from ..models.llm_schema import LLMAnalysis, LLMInformationNeed, LLMItem, LLMRequirement
 from ..models.requirements import (
     Confidence,
     FrequencyRequirement,
@@ -34,6 +34,8 @@ from ..models.requirements import (
     OpenQuestion,
     Origin,
     Periodicity,
+    PRIORITY_LABELS,
+    Priority,
     RequirementProfile,
     Role,
     TimePeriod,
@@ -78,6 +80,35 @@ Regeln:
 - open_questions: höchstens 3 gezielte Rückfragen, nur zu den Feldern required_information, time_period und \
   geographic_scope und nur, wenn die Angabe wirklich fehlt und für die Suche wichtig ist.
 - assumptions: Annahmen, die du getroffen hast, als kurze Sätze.
+- Priorität (priority) für research_subjects, required_information, observation_units, analysis_levels, \
+  time_period, frequency, geographic_scope und linkage_requirements. Leite sie aus der konkreten Forschungsfrage \
+  und ihrem Forschungsdesign ab, nicht aus allgemeinen Annahmen:
+  - "mandatory": zwingend. Vergib diese Stufe RESTRIKTIV: Fehlt die Angabe, wäre ein Datensatz für diese Frage \
+    ungeeignet. Ausdrücklich geforderte Angaben (z. B. „nur“, „ausschließlich“, fest genannter Zeitraum oder \
+    Region) sind zwingend, wenn sie für die Forschungsfrage tatsächlich tragend sind. Abgeleitete Angaben sind nur \
+    dann zwingend, wenn ihre Unverzichtbarkeit aus Forschungsfrage und Forschungsdesign nachvollziehbar folgt \
+    (z. B. die untersuchte Hauptvariable, also die abhängige oder zentrale erklärende Variable).
+  - Eine bloß plausible, hilfreiche oder typische Information ist NICHT automatisch zwingend.
+  - Prüfe Kontrollvariablen, ergänzende Kontextinformationen und alternative Operationalisierungen immer auf ihre \
+    Ersetzbarkeit (Proxy, anderer Datensatz); sind sie ersetzbar, sind sie höchstens "preferred".
+  - Zeitraum, Frequenz, Geografie, Beobachtungseinheit und Analyseebene sind NICHT pauschal zwingend. Ihre Priorität \
+    hängt von der konkreten Forschungsfrage ab: nur zwingend, wenn die Frage sie fest vorgibt oder die Untersuchung \
+    ohne sie nicht möglich ist.
+  - Technische Voraussetzungen einer möglichen Datensatzverknüpfung (Identifikatoren, Schlüssel, \
+    linkage_requirements) sind keine zwingenden fachlichen Datenanforderungen; stufe sie nie als "mandatory" ein.
+  - Kannst du die Unverzichtbarkeit nicht ausreichend begründen, wähle "preferred" statt "mandatory".
+  - "preferred": gewünscht. Die Angabe verbessert die Untersuchung, ist aber durch eine fachlich vertretbare \
+    Alternative ersetzbar oder anpassbar (z. B. Kontrollvariable mit möglichem Proxy).
+  - "optional": nur zusätzlicher Nutzen, für die Beantwortung nicht erforderlich (z. B. ergänzende Kontextvariable).
+  - priority_origin: "explicit", wenn die Frage die Einschränkung ausdrücklich nennt, sonst "inferred".
+  - priority_rationale: eine kurze Begründung (ein Satz). Bei "mandatory" ist sie Pflicht, auch bei "explicit" \
+    sollte sie die tragende Rolle für die Frage nennen.
+  - priority_confidence: "high" nur, wenn die Einstufung klar und fachlich nachvollziehbar aus der Frage folgt. \
+    Ein abgeleitetes "mandatory" mit "medium" oder "low" wird vom System auf "preferred" herabgestuft; ist die \
+    Einstufung nicht eindeutig, wähle gleich "preferred" mit "low".
+  - Ist ein Zeitraum oder eine Frequenz nicht ableitbar, bleibt der Wert leer (Priorität dann "optional").
+- Rückfragen zur Priorität erzeugt das System selbst; formuliere dafür keine open_questions und frage nie nach \
+  rein optionalen Angaben.
 - Antworte auf Deutsch (außer englischen Suchbegriffen).
 """
 
@@ -198,7 +229,45 @@ def _origin(value: str, text: str, question: str) -> Origin:
     return Origin.INFERRED if value == "inferred" else Origin.UNKNOWN
 
 
-def _item(x: LLMItem, question: str) -> Item | None:
+def _priority_fields(x, value_origin: Origin, role: Role = Role.UNKNOWN, linkage: bool = False) -> dict:
+    """Priorität aus der LLM-Ausgabe, serverseitig abgesichert. „zwingend“ (mandatory) ist eine Ausnahme.
+
+    - „explicit“ gilt nur, wenn auch die Angabe selbst ausdrücklich in der Frage steht.
+    - `priority_confidence` ist die Sicherheit der Einstufung selbst, getrennt von `confidence` der Angabe. Auch eine
+      abgeleitete Einstufung darf „high“ sein: Hauptvariablen können fachlich abgeleitet unverzichtbar sein.
+    - „mandatory“ (KO-Kriterium) bleibt nur bestehen, wenn
+      - die Angabe keine technische Verknüpfungsvoraussetzung (`linkage_requirements`) ist,
+      - sie keine Kontroll-/Kontextvariable ist (Rolle `control`/`context`), außer sie wurde ausdrücklich gefordert
+        und begründet (ausdrückliche Nennung allein genügt dort nicht),
+      - die Einstufung nicht unsicher (`low`) ist und
+      - sie bei abgeleiteter Einstufung begründet UND mit hoher Sicherheit (`high`) getroffen wurde. „inferred“ mit
+        „medium“ reicht nicht; ausdrücklich geforderte Angaben brauchen keine abgeleitete Sicherheit.
+    - Andernfalls gilt „preferred“, und der Grund steht in der Begründung (nichts Unsicheres wird automatisch
+      zwingend). Bei Unsicherheit sinkt die Sicherheit auf „low“ (Rückfrage), bei struktureller Herabstufung
+      (Verknüpfung, Kontextrolle) nicht, da sie keine Unsicherheit ausdrückt.
+    """
+    priority = Priority(x.priority)
+    origin = Origin.EXPLICIT if x.priority_origin == "explicit" and value_origin == Origin.EXPLICIT else Origin.INFERRED
+    conf = Confidence(x.priority_confidence)
+    why = _clip(x.priority_rationale, 400)
+    if priority == Priority.MANDATORY:
+        explicit = origin == Origin.EXPLICIT
+        structural = ("technische Verknüpfungsvoraussetzung, keine fachliche Datenanforderung" if linkage
+                      else "Kontroll-/Kontextvariable ohne ausdrückliche, begründete Forderung"
+                      if role in (Role.CONTROL, Role.CONTEXT) and not (explicit and why) else "")
+        uncertain = ("unsichere Einstufung" if conf == Confidence.LOW
+                     else "" if explicit
+                     else "keine Begründung" if not why
+                     else "abgeleitete Einstufung ohne hohe Sicherheit" if conf != Confidence.HIGH else "")
+        if structural or uncertain:
+            priority = Priority.PREFERRED
+            conf = Confidence.MEDIUM if structural and not uncertain else Confidence.LOW
+            why = _clip(f"{why} Von „zwingend“ auf „gewünscht“ gesetzt: {structural or uncertain}.", 500)
+    return {"priority": priority, "priority_origin": origin, "priority_confidence": conf,
+            "priority_rationale": why}
+
+
+def _item(x: LLMItem, question: str, role: Role = Role.UNKNOWN, linkage: bool = False) -> Item | None:
     text = _clip(x.text, 300)
     if not text:
         return None
@@ -206,11 +275,12 @@ def _item(x: LLMItem, question: str) -> Item | None:
     conf = Confidence(x.confidence)
     if origin != Origin.EXPLICIT and conf == Confidence.HIGH:
         conf = Confidence.MEDIUM
-    return Item(text=text, origin=origin, confidence=conf, rationale=_clip(x.rationale, 500))
+    priority = _priority_fields(x, origin, role, linkage) if isinstance(x, LLMRequirement) else {}
+    return Item(text=text, origin=origin, confidence=conf, rationale=_clip(x.rationale, 500), **priority)
 
 
 def _need(x: LLMInformationNeed, question: str) -> InformationNeed | None:
-    base = _item(x, question)
+    base = _item(x, question, role=Role(x.role))
     if base is None:
         return None
     return InformationNeed(**base.model_dump(), role=Role(x.role), search_terms=_dedupe(x.search_terms, 15))
@@ -224,24 +294,25 @@ def _period(llm_period, question: str) -> TimePeriod:
     if not ok(end) or end < start:
         end = None
     explicit = llm_period.origin == "explicit" and str(start) in question and (end is None or str(end) in question)
+    origin = Origin.EXPLICIT if explicit else Origin.INFERRED
     return TimePeriod(
-        start=start, end=end,
-        origin=Origin.EXPLICIT if explicit else Origin.INFERRED,
+        start=start, end=end, origin=origin,
         confidence=Confidence.HIGH if explicit else (Confidence.LOW if llm_period.confidence == "low" else Confidence.MEDIUM),
-        rationale=_clip(llm_period.rationale, 500))
+        rationale=_clip(llm_period.rationale, 500), **_priority_fields(llm_period, origin))
 
 
 def profile_from_llm(question: str, llm: LLMAnalysis) -> RequirementProfile:
     """Überführt die LLM-Ausgabe in ein validiertes, begrenztes Profil."""
-    items = lambda xs: [i for i in (_item(x, question) for x in xs) if i]  # noqa: E731
+    items = lambda xs, linkage=False: [i for i in (_item(x, question, linkage=linkage) for x in xs) if i]  # noqa: E731
     freq_values = list(dict.fromkeys(Periodicity(v) for v in llm.frequency.values))
+    freq_origin = _origin(llm.frequency.origin, "", question) if freq_values else Origin.UNKNOWN
+    if freq_values and freq_origin == Origin.UNKNOWN:
+        freq_origin = Origin.INFERRED
     freq = FrequencyRequirement(
-        values=freq_values,
-        origin=_origin(llm.frequency.origin, "", question) if freq_values else Origin.UNKNOWN,
+        values=freq_values, origin=freq_origin,
         confidence=Confidence(llm.frequency.confidence),
-        rationale=_clip(llm.frequency.rationale, 500))
-    if freq.values and freq.origin == Origin.UNKNOWN:
-        freq.origin = Origin.INFERRED
+        rationale=_clip(llm.frequency.rationale, 500),
+        **(_priority_fields(llm.frequency, freq_origin) if freq_values else {}))
     profile = RequirementProfile(
         research_question=question,
         research_subjects=items(llm.research_subjects)[:15],
@@ -252,7 +323,7 @@ def profile_from_llm(question: str, llm: LLMAnalysis) -> RequirementProfile:
         time_period=_period(llm.time_period, question),
         frequency=freq,
         geographic_scope=items(llm.geographic_scope)[:10],
-        linkage_requirements=items(llm.linkage_requirements)[:10],
+        linkage_requirements=items(llm.linkage_requirements, linkage=True)[:10],
         search_terms=_dedupe(llm.search_terms, 40),
         synonyms=_dedupe(llm.synonyms, 40),
         open_questions=[OpenQuestion(field=q.field, question=_clip(q.question, 300))
@@ -264,16 +335,24 @@ def profile_from_llm(question: str, llm: LLMAnalysis) -> RequirementProfile:
 
 
 # --------------------------------------------------------------------------- Regelbasierter Fallback
+# Regeln können die Bedeutung einer Angabe für das Forschungsdesign nicht beurteilen: alles gilt als „gewünscht“
+# mit geringer Sicherheit, nie als „zwingend“. Der Nutzer kann die Einstufung im Profil ändern.
+RULE_PRIORITY = {
+    "priority": Priority.PREFERRED, "priority_origin": Origin.INFERRED, "priority_confidence": Confidence.LOW,
+    "priority_rationale": "Regelbasiert nicht ableitbar; als „gewünscht“ vorbelegt. Bitte prüfen.",
+}
+
+
 def profile_from_rules(question: str, notices: list[str] | None = None) -> RequirementProfile:
     """Regelbasierte Analyse (kein LLM): Konzeptlexikon + Schlüsselwörter. Unscharf, vom Nutzer korrigierbar."""
     req = analyze_question(question)
     rule_item = lambda text, conf=Confidence.LOW, why="Schlüsselwort der Frage": Item(  # noqa: E731
-        text=text, origin=Origin.INFERRED, confidence=conf, rationale=why)
+        text=text, origin=Origin.INFERRED, confidence=conf, rationale=why, **RULE_PRIORITY)
 
     topics = [rule_item(t, Confidence.MEDIUM, "Treffer im regelbasierten Konzeptlexikon")
               for t in (req.topics.value or [])]
     needs = [InformationNeed(text=_clip(str(v), 300), origin=Origin.INFERRED, confidence=Confidence.LOW,
-                             rationale="Inhaltswort der Frage (keine geprüfte Variablenliste)")
+                             rationale="Inhaltswort der Frage (keine geprüfte Variablenliste)", **RULE_PRIORITY)
              for v in (req.variables.value or []) if str(v).lower() not in EXTRA_STOPWORDS][:12]
     units = [rule_item(u) for u in (req.units.value or [])]
     geo = [rule_item(r) for r in (req.region.value or [])]
@@ -281,21 +360,58 @@ def profile_from_rules(question: str, notices: list[str] | None = None) -> Requi
     if req.period.known:
         von, bis = req.period.value
         period = TimePeriod(start=von, end=bis, origin=Origin.INFERRED, confidence=Confidence.MEDIUM,
-                            rationale=req.period.note)
+                            rationale=req.period.note, **RULE_PRIORITY)
     freq = FrequencyRequirement()
     if req.frequency.known:
         freq = FrequencyRequirement(values=[Periodicity(f) for f in req.frequency.value],
                                     origin=Origin.INFERRED, confidence=Confidence.MEDIUM,
-                                    rationale="Schlüsselwort der Frage")
+                                    rationale="Schlüsselwort der Frage", **RULE_PRIORITY)
     terms = _dedupe(build_query_terms(req), 40)
     profile = RequirementProfile(
         research_question=question, research_subjects=topics, required_information=needs,
         observation_units=units, time_period=period, frequency=freq, geographic_scope=geo,
         search_terms=terms, analysis_mode="rule_based",
         assumptions=["Regelbasierte Analyse ohne Sprachmodell: Begriffe stammen aus Schlüsselwörtern und dem "
-                     "Konzeptlexikon und können unvollständig sein."],
+                     "Konzeptlexikon und können unvollständig sein.",
+                     "Prioritäten (zwingend, gewünscht, optional) lassen sich regelbasiert nicht ableiten: "
+                     "alle Angaben sind als „gewünscht“ mit geringer Sicherheit vorbelegt."],
         notices=list(notices or []))
     return profile.refresh_open_questions()
+
+
+# --------------------------------------------------------------------------- Terminalausgabe
+def _flat(text: object) -> str:
+    return " ".join(str(text).split())  # einzeilig: kein Umbruch aus Nutzer- oder LLM-Text im Log
+
+
+def describe_profile(profile: RequirementProfile) -> str:
+    """Mehrzeilige Übersicht der abgeleiteten Anforderungen mit Priorität (für das Terminal-Log)."""
+
+    def line(label: str, text: str, e) -> str:
+        how = (f"Priorität: {PRIORITY_LABELS[e.priority]} "
+               f"({e.priority_origin.value}, {e.priority_confidence.value}; Angabe: {e.origin.value}, {e.confidence.value})")
+        why = f" – {_flat(e.priority_rationale)}" if e.priority_rationale else ""
+        return f"  {label:<24} {_flat(text)} [{how}]{why}"
+
+    out = [f"Analyse ({profile.analysis_mode}): {_flat(profile.research_question)}"]
+    for label, entries in (("Untersuchungsgegenstand", profile.research_subjects),
+                           ("Benötigte Information", profile.required_information),
+                           ("Beobachtungseinheit", profile.observation_units),
+                           ("Analyseebene", profile.analysis_levels),
+                           ("Geografie", profile.geographic_scope),
+                           ("Verknüpfung", profile.linkage_requirements)):
+        out += [line(label, e.text, e) for e in entries]
+    if profile.research_objective:
+        out.append(f"  {'Forschungsziel':<24} {_flat(profile.research_objective.text)}")
+    tp = profile.time_period
+    out.append(line("Zeitraum", f"{tp.start}–{tp.end}" if tp.end else f"ab {tp.start}", tp) if tp.known
+               else f"  {'Zeitraum':<24} unbekannt")
+    fr = profile.frequency
+    out.append(line("Frequenz", ", ".join(v.value for v in fr.values), fr) if fr.known
+               else f"  {'Frequenz':<24} unbekannt")
+    if profile.open_questions:
+        out.append("  Rückfragen: " + " | ".join(f"{q.field} ({q.kind})" for q in profile.open_questions))
+    return "\n".join(out)
 
 
 # --------------------------------------------------------------------------- Service
@@ -315,6 +431,11 @@ class ResearchAnalyzer:
         return question
 
     def analyze(self, question: str, method: AnalysisMethod = "llm") -> RequirementProfile:
+        profile = self._derive(question, method)
+        log.info("Abgeleitete Anforderungen:\n%s", describe_profile(profile))
+        return profile
+
+    def _derive(self, question: str, method: AnalysisMethod) -> RequirementProfile:
         question = self._clean(question)
         if method == "rules":  # ausdrücklich gewählt: kein LLM-Aufruf, kein Hinweis auf einen Fallback
             return profile_from_rules(question)
@@ -359,6 +480,7 @@ class ResearchAnalyzer:
             profile = profile_from_rules(
                 question, ["Die KI-Analyse war nicht verfügbar; es wurde die regelbasierte Analyse verwendet. "
                            "Bitte prüfen und ergänzen Sie die Angaben."])
+        log.info("Abgeleitete Anforderungen:\n%s", describe_profile(profile))
         yield "final", profile
 
 

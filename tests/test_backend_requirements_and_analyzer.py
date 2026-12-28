@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from backend.models.llm_schema import (
-    LLMAnalysis, LLMFrequency, LLMInformationNeed, LLMItem, LLMOpenQuestion, LLMTimePeriod,
+    LLMAnalysis, LLMFrequency, LLMInformationNeed, LLMItem, LLMOpenQuestion, LLMRequirement, LLMTimePeriod,
 )
 from backend.models.requirements import (
     MAX_OPEN_QUESTIONS, FrequencyRequirement, Item, Origin, Periodicity, RequirementProfile, TimePeriod,
@@ -17,18 +17,34 @@ from backend.services.research_analyzer import (
 
 Q = "Welchen Einfluss haben regionale Hochwasserrisiken auf die Kreditvergabe deutscher Banken von 2010 bis 2020?"
 
+# Vorgabe der Priorität in den Fake-LLM-Antworten: „gewünscht“ mit mittlerer Sicherheit (ändert nichts am Rest).
+PRIO = dict(priority="preferred", priority_origin="inferred", priority_confidence="medium", priority_rationale="")
+
+
+def _req(text, origin="explicit", confidence="high", **prio) -> LLMRequirement:
+    return LLMRequirement(text=text, origin=origin, confidence=confidence, rationale="", **{**PRIO, **prio})
+
+
+def _need(text, role="unknown", origin="explicit", confidence="high", **prio) -> LLMInformationNeed:
+    return LLMInformationNeed(text=text, origin=origin, confidence=confidence, rationale="", role=role,
+                              search_terms=["credit", "loans"], **{**PRIO, **prio})
+
+
+def _period(start, end, origin="explicit", confidence="high", **prio) -> LLMTimePeriod:
+    return LLMTimePeriod(start=start, end=end, origin=origin, confidence=confidence, rationale="", **{**PRIO, **prio})
+
 
 def _llm(**kw) -> LLMAnalysis:
     base = dict(
-        research_subjects=[LLMItem(text="Hochwasserrisiken", origin="explicit", confidence="high", rationale="")],
+        research_subjects=[_req("Hochwasserrisiken")],
         research_objective=None,
         required_information=[LLMInformationNeed(
             text="Kreditvergabe", origin="explicit", confidence="high", rationale="", role="dependent",
-            search_terms=["credit", "loans", "credit", "lending"])],
-        observation_units=[LLMItem(text="Banken", origin="explicit", confidence="high", rationale="")],
+            search_terms=["credit", "loans", "credit", "lending"], **PRIO)],
+        observation_units=[_req("Banken")],
         analysis_levels=[], geographic_scope=[], linkage_requirements=[],
-        time_period=LLMTimePeriod(start=2010, end=2020, origin="explicit", confidence="high", rationale=""),
-        frequency=LLMFrequency(values=[], origin="unknown", confidence="low", rationale=""),
+        time_period=_period(2010, 2020),
+        frequency=LLMFrequency(values=[], origin="unknown", confidence="low", rationale="", **PRIO),
         search_terms=["credit", "flood"], synonyms=["Darlehen"],
         open_questions=[LLMOpenQuestion(field="geographic_scope", question="Nur Deutschland?")],
         assumptions=[])
@@ -101,18 +117,18 @@ def test_llm_profile_keeps_origin_and_marks_inference():
 
 
 def test_llm_claim_of_explicit_is_downgraded_when_not_in_question():
-    llm = _llm(research_subjects=[LLMItem(text="Zentralbankpolitik", origin="explicit", confidence="high", rationale="")])
+    llm = _llm(research_subjects=[_req("Zentralbankpolitik")])
     item = profile_from_llm(Q, llm).research_subjects[0]
     assert item.origin == Origin.INFERRED and item.confidence.value == "medium"
 
 
 def test_llm_invalid_period_becomes_unknown_not_error():
-    p = profile_from_llm(Q, _llm(time_period=LLMTimePeriod(start=1200, end=3000, origin="inferred", confidence="low", rationale="")))
+    p = profile_from_llm(Q, _llm(time_period=_period(1200, 3000, "inferred", "low")))
     assert not p.time_period.known
 
 
 def test_llm_reversed_end_year_is_dropped():
-    p = profile_from_llm(Q, _llm(time_period=LLMTimePeriod(start=2020, end=2010, origin="inferred", confidence="medium", rationale="")))
+    p = profile_from_llm(Q, _llm(time_period=_period(2020, 2010, "inferred", "medium")))
     assert p.time_period.start == 2020 and p.time_period.end is None
 
 

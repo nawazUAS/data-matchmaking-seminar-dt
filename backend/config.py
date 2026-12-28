@@ -22,21 +22,34 @@ def _load_dotenv(path: Path) -> None:
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, _, value = line.partition("=")
-        key, value = key.strip(), value.strip().strip('"').strip("'")
+        value = value.strip()
+        if value[:1] not in ('"', "'"):  # unquotiert: Inline-Kommentar (` # …`) gehört nicht zum Wert
+            value = value.split(" #", 1)[0].strip()
+        key, value = key.strip(), value.strip('"').strip("'")
         if key and key not in os.environ:
             os.environ[key] = value
+
+
+def _env_flag(name: str) -> bool:
+    """Wahrheitswert aus der Umgebung: nur `true`/`1`/`yes`/`on` (ohne Groß-/Kleinschreibung) aktivieren."""
+    return os.environ.get(name, "").strip().lower() in {"true", "1", "yes", "on"}
 
 
 @dataclass(frozen=True)
 class Settings:
     openai_api_key: str | None = field(default=None, repr=False)  # nie in repr/Logs
+    # Entwicklersicht: Ableitungs- und Suchverfahren manuell wählbar. Aus (Standard) = Nutzersicht, in der das
+    # Backend immer LLM-Analyse bzw. hybride Suche wählt und bei Ausfall automatisch auf Regeln/BM25 zurückfällt.
+    developer_mode: bool = False
     openai_model: str = "gpt-4.1-mini"
     embedding_model: str = "text-embedding-3-small"
     openai_timeout_s: float = 30.0
     datasets_path: Path = ROOT / "data" / "datasets.json"
     mapping_path: Path = ROOT / "data" / "mapping.json"
     frontend_dir: Path = ROOT / "frontend"
-    images_dir: Path = ROOT / "images"  # Logos (Hochschule, Bundesbank), unverändert ausgeliefert
+    images_dir: Path = (
+        ROOT / "images"
+    )  # Logos (Hochschule, Bundesbank), unverändert ausgeliefert
     cache_dir: Path = ROOT / ".cache"
 
     @property
@@ -49,6 +62,9 @@ def load_settings() -> Settings:
     key = (os.environ.get("OPENAI_API_KEY") or "").strip() or None
     return Settings(
         openai_api_key=key,
-        openai_model=os.environ.get("OPENAI_MODEL", "").strip() or Settings.openai_model,
-        embedding_model=os.environ.get("OPENAI_EMBEDDING_MODEL", "").strip() or Settings.embedding_model,
+        developer_mode=_env_flag("DEVELOPER_MODE"),
+        openai_model=os.environ.get("OPENAI_MODEL", "").strip()
+        or Settings.openai_model,
+        embedding_model=os.environ.get("OPENAI_EMBEDDING_MODEL", "").strip()
+        or Settings.embedding_model,
     )

@@ -97,6 +97,7 @@ button { cursor: pointer; }
 .btn[disabled] { opacity: .5; cursor: not-allowed; }
 .actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
 .actions__right { display: flex; gap: 12px; flex-wrap: wrap; }
+.nav-row { margin-bottom: 20px; }
 
 /* ---------- Tooltip (Fragezeichen im Kreis) ---------- */
 .help { position: relative; display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1px solid var(--line-strong); color: var(--ink-3); font-size: 10px; font-weight: 700; line-height: 1; cursor: help; vertical-align: 1px; margin-left: 4px; background: #fff; }
@@ -120,6 +121,7 @@ button { cursor: pointer; }
 .example:last-child { border-bottom: 1px solid var(--line); }
 .example:hover { color: var(--brand); background: var(--surface-2); }
 .start-row { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; flex-wrap: wrap; margin-top: 16px; }
+.start-row .btn { margin-left: auto; }
 
 /* ---------- Anforderungsprofil ---------- */
 .question-ref { border-left: 3px solid var(--brand); padding: 2px 0 2px 14px; margin: 22px 0; }
@@ -242,6 +244,8 @@ details[open] > summary::before { transform: rotate(90deg); }
 .member b { font-size: 15px; }
 .member small { color: var(--ink-3); font-size: 12.5px; }
 .member .role { font-size: 12.5px; color: var(--teal); font-weight: 600; }
+.member .btn--report { justify-self: start; margin-top: 6px; padding: 6px 14px; font-size: 13.5px; color: var(--brand); border-color: var(--brand); text-decoration: none; }
+.member .btn--report:hover { background: var(--brand-soft); border-color: var(--brand-ink); color: var(--brand-ink); }
 .graphbox { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; padding: 10px 6px 6px; overflow-x: auto; }
 .graph { display: block; margin: 0 auto; width: 100%; height: auto; }
 .g-node rect { stroke-width: 1.5; }

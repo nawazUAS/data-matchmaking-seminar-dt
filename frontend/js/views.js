@@ -42,9 +42,11 @@ const SEARCH_MODE_LABELS = {
 const NO_KEY = " Nicht verfügbar: kein OpenAI-API-Key konfiguriert.";
 
 // ---------------------------------------------------------------- Start
-// Ableitungsmethode (Regeln | LLM): wird auf der Startseite gewählt und steuert `POST /api/analyze[/stream]`.
+// Ableitungsmethode (Regeln | LLM): wird in der Entwicklersicht auf der Startseite gewählt und steuert
+// `POST /api/analyze[/stream]`. In der Nutzersicht gibt es keine Auswahl (das Backend entscheidet).
 function methodSelect(ctx) {
   const st = ctx.state;
+  if (!st.developer) return null;
   const llmOk = st.health ? st.health.llm_configured : true;
   return h("div", { class: "method" },
     h("span", { class: "method__label", id: "method-label", text: "Methode zur Ableitung" }),
@@ -133,7 +135,7 @@ function row(label, hint, ask, known, body) {
 }
 
 function openQuestion(p, field, known) {
-  return known ? null : (((p.open_questions || []).find((o) => o.field === field) || {}).question || DEFAULT_QUESTIONS[field]);
+  return known ? null : (((p.open_questions || []).find((o) => o.field === field && o.kind !== "priority") || {}).question || DEFAULT_QUESTIONS[field]);
 }
 
 function timeEditor(ctx) {
@@ -161,12 +163,13 @@ function timeEditor(ctx) {
     tp.start !== null && tp.origin !== "user" ? h("p", { class: "row__hint", text: `${ORIGIN_LABELS[tp.origin]} (${{ high: "hohe", medium: "mittlere", low: "geringe" }[tp.confidence]} Sicherheit). ${tp.rationale || ""}` }) : null);
 }
 
-// Suchverfahren (BM25 | Embedding | Kombiniert): steuert `RecommendOptions.search_method`.
+// Suchverfahren (BM25 | Embedding | Kombiniert): steuert `RecommendOptions.search_method`. Die Auswahl gibt es nur in
+// der Entwicklersicht; in der Nutzersicht bleibt nur der Suchknopf (das Backend wählt das Verfahren selbst).
 function searchMethodSelect(ctx) {
   const st = ctx.state;
   const semOk = st.health ? st.health.semantic_search_configured : true;
   const unknownCount = ["required_information", "time_period", "geographic_scope"].filter((k) => ctx.isUnknown(k)).length;
-  return h("div", { class: "search-block" }, h("fieldset", { class: "search-pick" },
+  return h("div", { class: "search-block" }, st.developer ? h("fieldset", { class: "search-pick" },
     h("legend", { text: "Suchverfahren" }),
     h("div", { class: "search-pick__opts" }, SEARCH_OPTIONS.map((o) => {
       const off = o.value === "embedding" && !semOk;
@@ -175,7 +178,7 @@ function searchMethodSelect(ctx) {
       input.addEventListener("change", () => { st.searchMethod = o.value; });
       return h("label", { class: `pick ${off ? "pick--off" : ""}` }, input,
         h("span", { class: "pick__body" }, h("b", { text: o.title }), h("small", { text: o.text + note + (off ? NO_KEY : "") })));
-    }))),
+    }))) : null,
     h("div", { class: "search-go" },
       unknownCount ? h("p", { class: "start-hint", text: "Unbekannte Angaben blockieren die Suche nicht; sie werden in den Ergebnissen als unbekannt ausgewiesen." }) : null,
       h("button", { class: "btn btn--primary btn--lg", type: "button", text: "Datensätze finden", onclick: () => ctx.search() })));
@@ -209,6 +212,11 @@ function livePreviewRows(pv) {
     h("div", { class: "row" }, h("div", { class: "row__label", text: label }), h("div", { class: "row__body" }, body)))) : null;
 }
 
+// Forschungsfrage oben, an gleicher Stelle und im gleichen Stil auf den Seiten 2 bis 5.
+function questionRef(st, question) {
+  return h("div", { class: "question-ref" }, h("small", { text: "Forschungsfrage" }), h("p", { text: question || (st.profile && st.profile.research_question) || st.question }));
+}
+
 export function profileView(ctx) {
   const st = ctx.state;
   const live = !!st.analyzing;
@@ -216,8 +224,9 @@ export function profileView(ctx) {
   const question = live ? st.question : p.research_question;
 
   const head = h("div", { class: "section-head" }, h("div", {}, h("h2", { text: "Datenbedarf" }),
-    h("p", { text: "Wähle das Suchverfahren und prüfe die abgeleiteten Anforderungen. Ergänze, was fehlt." })));
-  const ref = h("div", { class: "question-ref" }, h("small", { text: "Forschungsfrage" }), h("p", { text: question }));
+    h("p", { text: st.developer ? "Wähle das Suchverfahren und prüfe die abgeleiteten Anforderungen. Ergänze, was fehlt."
+      : "Prüfe die abgeleiteten Anforderungen. Ergänze, was fehlt." })));
+  const ref = questionRef(st, question);
 
   if (live) {
     return h("div", {}, head,
@@ -285,52 +294,57 @@ export function resultsView(ctx) {
   const found = r.datasets.length;
   return h("div", { class: "stack" },
     h("div", { class: "section-head" }, h("div", {}, h("h2", { text: found ? "Das sind relevante Datensätze" : "Keine passenden Datensätze gefunden" }),
-      h("p", { text: "Die Reihenfolge folgt der Suche und ist kein Qualitätsurteil. Es gibt keinen Gesamtscore." })),
-      h("div", { class: "actions__right" },
-        h("button", { class: "btn", type: "button", text: "← Anforderungen anpassen", onclick: () => ctx.goto(2) }),
-        found ? h("button", { class: "btn btn--primary", type: "button", text: "Datengrundlage ansehen →", onclick: () => ctx.goto(4) }) : null)),
+      h("p", { text: "Die Reihenfolge folgt der Suche und ist kein Qualitätsurteil. Es gibt keinen Gesamtscore." }))),
+    questionRef(ctx.state),
+    h("div", { class: "actions__right nav-row" },
+      h("button", { class: "btn", type: "button", text: "← Anforderungen anpassen", onclick: () => ctx.goto(2) }),
+      found ? h("button", { class: "btn btn--primary", type: "button", text: "Datengrundlage ansehen →", onclick: () => ctx.goto(4) }) : null),
     banners(r.notices, "info"),
     h("div", { class: "summary-bar" }, h("span", {}, h("b", { text: found }), " Datensätze"), h("span", {}, h("b", { text: r.combinations.length }), " Vorschläge"),
-      h("span", {}, "Suchverfahren: ", h("b", { text: SEARCH_MODE_LABELS[r.search_mode] || r.search_mode })),
+      ctx.state.developer ? h("span", {}, "Suchverfahren: ", h("b", { text: SEARCH_MODE_LABELS[r.search_mode] || r.search_mode })) : null,
       r.excluded.length ? h("span", {}, h("b", { text: r.excluded.length }), " ausgeblendet") : null),
     found ? r.datasets.map(datasetCard) : h("div", { class: "card empty" }, h("h3", { text: "Nichts Passendes im Katalog gefunden" }),
-      h("p", { text: "Ergänze Informationen oder Synonyme im Anforderungsprofil, wähle ein anderes Suchverfahren oder formuliere die Frage um." })),
+      h("p", { text: ctx.state.developer
+        ? "Ergänze Informationen oder Synonyme im Anforderungsprofil, wähle ein anderes Suchverfahren oder formuliere die Frage um."
+        : "Ergänze Informationen oder Synonyme im Anforderungsprofil oder formuliere die Frage um." })),
     r.excluded.length ? h("div", { class: "card card--flat" }, details(`${plural(r.excluded.length, "Datensatz", "Datensätze")} durch Filter ausgeblendet`,
       h("ul", { class: "excluded" }, r.excluded.map((e) => h("li", {}, h("b", { text: e.abbreviation }), ` – ${e.name}. ${e.reason}`))))) : null);
 }
 
 // ---------------------------------------------------------------- Kombinationen
-function pathBlock(pair) {
-  const l = pair.link;
-  return h("div", { class: "pair" },
-    h("h5", { text: `${pair.a} ↔ ${pair.b}` }),
-    h("div", { class: "statusrow" }, h("span", { class: `kind kind--${l.kind === "none" ? "indirect" : l.kind}`, text: l.label })),
-    l.paths.length ? h("ul", { class: "path" }, l.paths.map((p) => h("li", { class: "mini-path", text: `${p.description} (${p.mapping_steps === 0 ? "ohne Mapping-Tabelle" : plural(p.mapping_steps, "Mapping-Schritt", "Mapping-Schritte")})` }))) : null,
-    h("ul", { class: "notes" }, l.notes.map((n) => h("li", { text: n }))),
-    checkList(pair.checks, ["time", "periodicity", "unit", "geography"]));
+// Eine Zeile je Kombination: schlechtester Paarstatus + Werte aller Datensätze.
+const STATUS_SEVERITY = ["conflict", "limited", "unknown", "ok"];
+function combinedCheck(c, key, label, field) {
+  const statuses = c.pairs.flatMap((p) => p.checks.filter((x) => x.key === key).map((x) => x.status));
+  const status = STATUS_SEVERITY.find((s) => statuses.includes(s));
+  const values = c.members.map((m) => `${m.abbreviation}: ${m[field] || "nicht dokumentiert"}`).join(" · ");
+  return checkItem(label, status, values);
 }
 
-function combinationCard(c) {
-  const isSingle = c.recommendation_type === "single" || c.members.length === 1;
+function checkItem(label, status, values) {
+  return h("li", {}, h("div", {}, h("strong", { text: label }), status ? h("div", {}, statusPill(status)) : null), h("p", { text: values }));
+}
+
+function timeCheckItem(c) {
+  const t = c.checks.find((x) => x.key === "time");
+  const values = c.members.map((m) => `${m.abbreviation}: ${m.time_label}`).join(" · ");
+  return checkItem(t ? t.label : "Zeitraum", t ? t.status : null, values);
+}
+
+function combinationCard(c, withReportLinks = false) {
   const members = h("div", { class: "members" }, c.members.map((m) => h("div", { class: "member" },
     h("b", { text: m.name }), h("small", { text: m.abbreviation }),
     m.covers.length ? h("small", { text: `Deckt möglicherweise: ${m.covers.join("; ")}` }) : null,
-    m.roles.map((r) => h("span", { class: "role", text: r.label })))));
-  const timeCheck = c.checks.find((x) => x.key === "time");
+    m.roles.map((r) => h("span", { class: "role", text: r.label })),
+    withReportLinks && m.url ? h("a", { class: "btn btn--report", href: `/api/data-report/${encodeURIComponent(m.abbreviation)}`, target: "_blank", rel: "noopener noreferrer", text: "Data Report öffnen ↗" }) : null)));
   return h("article", { class: `card ccard ${c.is_primary ? "ccard--primary" : ""}` },
-    h("div", { class: "ccard__head" },
-      h("div", { class: "row gap-sm" },
-        c.is_primary ? h("span", { class: "badge--primary", text: "Hauptempfehlung" }) : null,
-        h("h3", { text: c.title })),
-      h("span", { class: `kind kind--${c.kind}`, text: c.kind_label })),
+    h("div", { class: "ccard__head" }, h("h3", { text: c.title.split(" – ")[0] })),
     members,
     c.members.length > 1 ? renderGraph(c.graph, `Verknüpfungspfad: ${c.members.map((m) => m.abbreviation).join(" und ")}`) : null,
-    h("div", { class: "cols-3" },
-      h("div", {}, h("h4", { text: isSingle ? "Warum dieser Datensatz" : "Warum diese Kombination" }), bullets(c.reasons)),
-      h("div", {}, h("h4", { text: "Einschränkungen" }), c.limitations.length ? bullets(c.limitations, "why--warn") : h("p", { class: "row__hint", text: "Keine weiteren Einschränkungen aus den Metadaten erkennbar." })),
-      h("div", {}, h("h4", { text: "Noch unbekannt" }), bullets(c.unknowns, "why--unk"))),
-    h("div", { class: "statusrow" }, timeCheck ? statusPill(timeCheck.status, isSingle ? "Zeitraum" : "Gemeinsamer Zeitraum") : null),
-    c.pairs.length ? details("Verknüpfungspfade und technische Details", c.pairs.map(pathBlock)) : null);
+    h("ul", { class: "check-list" },
+      timeCheckItem(c),
+      combinedCheck(c, "periodicity", "Periodizität", "periodicity"),
+      combinedCheck(c, "unit", "Beobachtungseinheit", "category")));
 }
 
 export function combinationsView(ctx) {
@@ -339,10 +353,11 @@ export function combinationsView(ctx) {
   const alts = r.alternatives || [];
   return h("div", { class: "stack" },
     h("div", { class: "section-head" }, h("div", {}, h("h2", { text: hasCombos ? "Mögliche Datengrundlagen" : "Keine geeignete Datengrundlage erkannt" }),
-      h("p", { text: "Vorgeschlagen werden geeignete Einzeldatensätze sowie Kombinationen mit dokumentierter Verknüpfungsmöglichkeit oder komplementärer Abdeckung. Die Hauptempfehlung priorisiert die fachlich passendste Datengrundlage." })),
-      h("div", { class: "actions__right" },
-        h("button", { class: "btn", type: "button", text: "← Datensätze", onclick: () => ctx.goto(3) }),
-        h("button", { class: "btn btn--primary", type: "button", text: "Empfehlung ansehen →", onclick: () => ctx.goto(5) }))),
+      h("p", { text: "Vorgeschlagen werden geeignete Einzeldatensätze sowie Kombinationen mit dokumentierter Verknüpfungsmöglichkeit oder komplementärer Abdeckung. Die Hauptempfehlung priorisiert die fachlich passendste Datengrundlage." }))),
+    questionRef(ctx.state),
+    h("div", { class: "actions__right nav-row" },
+      h("button", { class: "btn", type: "button", text: "← Datensätze", onclick: () => ctx.goto(3) }),
+      h("button", { class: "btn btn--primary", type: "button", text: "Empfehlung ansehen →", onclick: () => ctx.goto(5) })),
     hasCombos ? [
       r.primary_recommendation ? combinationCard(r.primary_recommendation) : null,
       alts.length ? h("h3", { class: "section-subhead", text: "Weitere Alternativen" }) : null,
@@ -355,38 +370,17 @@ export function combinationsView(ctx) {
 export function recommendationView(ctx) {
   const r = ctx.state.result;
   const primary = r.primary_recommendation;
-  const alts = r.alternatives || [];
   const hasCombos = !!primary || (r.combinations && r.combinations.length > 0);
   return h("div", { class: "stack" },
     h("div", { class: "section-head" }, h("div", {}, h("h2", { text: "Unsere Empfehlung" }),
-      h("p", { text: "Eine eindeutige Hauptempfehlung sowie nachrangige Alternativen. Die finale Auswahl trifft der Forschende." })),
-      h("div", { class: "actions__right" },
-        h("button", { class: "btn", type: "button", text: "← Anforderungen anpassen", onclick: () => ctx.goto(2) }),
-        h("button", { class: "btn btn--primary", type: "button", text: "Neue Frage", onclick: () => ctx.reset() }))),
+      h("p", { text: "Die Hauptempfehlung mit Zugang zu den Data Reports der Datensätze. Die finale Auswahl trifft der Forschende." }))),
+    questionRef(ctx.state),
+    h("div", { class: "actions__right nav-row" },
+      h("button", { class: "btn", type: "button", text: "← Anforderungen anpassen", onclick: () => ctx.goto(2) }),
+      h("button", { class: "btn btn--primary", type: "button", text: "Neue Frage", onclick: () => ctx.reset() })),
     h("p", { class: "decision", text: r.caveats[0] }),
     hasCombos ? [
-      primary ? h("article", { class: "card reco reco--primary" },
-        h("div", { class: "reco__top" },
-          h("div", { class: "row gap-sm" },
-            h("span", { class: "badge--primary", text: "Hauptempfehlung" }),
-            h("h3", { text: `${primary.members.map((m) => m.abbreviation).join(" + ")}` })),
-          h("span", { class: `kind kind--${primary.kind}`, text: primary.kind_label })),
-        h("p", { text: primary.members.map((m) => m.name).join(" · ") }),
-        bullets(primary.reasons.slice(0, 4)),
-        primary.limitations.length ? bullets(primary.limitations.slice(0, 2), "why--warn") : null,
-        h("p", { class: "row__hint", text: "Nicht geprüft: tatsächliche Beobachtungsüberschneidung und Match Rate." })) : null,
-      alts.length ? h("div", {},
-        h("h3", { class: "section-subhead", text: "Mögliche Alternativen" }),
-        h("div", { class: "stack" }, alts.map((c) => h("article", { class: "card reco" },
-          h("div", { class: "reco__top" },
-            h("div", { class: "row gap-sm" },
-              h("span", { class: "badge--alt", text: c.title.split(" – ")[0] }),
-              h("h3", { text: `${c.members.map((m) => m.abbreviation).join(" + ")}` })),
-            h("span", { class: `kind kind--${c.kind}`, text: c.kind_label })),
-          h("p", { text: c.members.map((m) => m.name).join(" · ") }),
-          bullets(c.reasons.slice(0, 3)),
-          c.limitations.length ? bullets(c.limitations.slice(0, 2), "why--warn") : null,
-          h("p", { class: "row__hint", text: "Nicht geprüft: tatsächliche Beobachtungsüberschneidung und Match Rate." }))))) : null,
+      primary ? combinationCard(primary, true) : null,
     ].filter(Boolean) : h("div", { class: "card empty" }, h("h3", { text: "Keine geeignete Empfehlung gefunden" }),
       h("p", { text: "Es konnte kein ausreichend begründbarer Datensatz bzw. keine Kombination identifiziert werden. Die gefundenen Einzeldatensätze werden separat dargestellt." })),
     r.further_datasets.length ? h("div", { class: "card" }, h("h3", { text: "Weitere relevante Datensätze" }),

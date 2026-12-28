@@ -115,7 +115,9 @@ def test_mapping_is_undirected(make_catalog):
 # --------------------------------------------------------------------------- Empfehlung
 @pytest.fixture(scope="module")
 def services():
-    return build_services(Settings(openai_api_key=None, cache_dir=ROOT / ".cache" / "test-none"), use_openai=False)
+    # Entwicklersicht: die bestehenden API-Tests wählen Analyse- und Suchverfahren ausdrücklich selbst.
+    return build_services(Settings(openai_api_key=None, developer_mode=True, cache_dir=ROOT / ".cache" / "test-none"),
+                          use_openai=False)
 
 
 def test_recommendation_end_to_end_without_api_key(services):

@@ -25,7 +25,7 @@ from backend.core.question_analysis import tokenize
 from backend.core.search import Searcher, normalize_token
 
 from ..models.options import SearchFilters, SearchMethod
-from ..models.requirements import RequirementProfile
+from ..models.requirements import PRIORITY_LABELS, Priority, RequirementProfile
 from ..models.results import AccessInfo, Check, DatasetCard, ExcludedDataset, Part, RoleHint, Status
 from ..models.requirements import ROLE_LABELS
 from . import metadata_checks as mc
@@ -40,6 +40,11 @@ KEYWORD_TOP = 15
 COVER_BM25_REL = 0.5  # relativer BM25-Anteil, ab dem ein Datensatz einen Informationsbedarf „abdeckt“
 COVER_SEMANTIC_TOP = 3
 MAX_NEED_QUERIES = 6
+# Begriffe aus als „optional“ eingestuften Angaben ergänzen die Anfrage nur und verdrängen die übrigen nicht: Sie
+# kommen zuletzt, nur soweit neu, und höchstens so viele. Das ist eine Begrenzung, keine Gewichtung (BM25 bleibt
+# unverändert, jeder Begriff zählt einmal).
+MAX_OPTIONAL_TERMS = 4
+PRIORITY_ORDER = {Priority.MANDATORY: 0, Priority.PREFERRED: 1, Priority.OPTIONAL: 2}
 
 
 @dataclass
@@ -71,14 +76,26 @@ class DatasetSearch:
         self._index = {d.abbreviation: i for i, d in enumerate(catalog.datasets)}
 
     # ------------------------------------------------------------------ Anfrage
-    def build_keyword_terms(self, profile: RequirementProfile) -> list[str]:
-        texts: list[str] = profile.search_terms + profile.synonyms
+    @staticmethod
+    def _priority_texts(profile: RequirementProfile, priority: Priority) -> list[str]:
+        """Texte und Suchbegriffe der Informationsbedarfe sowie Texte der Untersuchungsgegenstände einer Priorität."""
+        texts: list[str] = []
         for need in profile.required_information:
-            texts += [need.text, *need.search_terms]
-        texts += [s.text for s in profile.research_subjects]
-        base = _tokens(texts)
+            if need.priority == priority:
+                texts += [need.text, *need.search_terms]
+        return texts + [s.text for s in profile.research_subjects if s.priority == priority]
+
+    def build_keyword_terms(self, profile: RequirementProfile) -> list[str]:
+        """Suchbegriffe nach Priorität: „zwingend“ bildet den Kern (steht zuerst und wird nie gekürzt), „gewünscht“
+        (und die allgemeinen Suchbegriffe/Synonyme) erweitert, „optional“ ergänzt nur und ist gedeckelt
+        (`MAX_OPTIONAL_TERMS`). Ohne Prioritätsunterschiede (alles „gewünscht“) entsteht dieselbe Liste wie zuvor."""
+        core_texts = self._priority_texts(profile, Priority.MANDATORY)
+        extra_texts = profile.search_terms + profile.synonyms + self._priority_texts(profile, Priority.PREFERRED)
+        optional_texts = self._priority_texts(profile, Priority.OPTIONAL)
+        base = _tokens(core_texts)
+        base += [t for t in _tokens(extra_texts) if t not in base]
         # Konzeptlexikon (deutsch -> englische Katalogbegriffe) auf Frage, Gegenstände und Informationen
-        lexicon_input = " ".join([profile.research_question, *texts])
+        lexicon_input = " ".join([profile.research_question, *core_texts, *extra_texts])
         base += [t for t in _tokens(concept_terms(lexicon_input)) if t not in base]
         # Ausdrücklich genannte Datensatzkürzel (exakte Treffer im Katalog) – Tippfehlertoleranz gibt es bewusst nicht.
         question = profile.research_question.lower()
@@ -88,22 +105,31 @@ class DatasetSearch:
         wanted, _ = mc.requested_units(profile)
         reverse = {u: c for c, u in CATEGORY_TO_UNIT.items()}
         base += [t for t in _tokens([reverse[u] for u in wanted if u in reverse]) if t not in base]
-        return base
+        # Optionale Angaben zuletzt: nur neue Begriffe, gedeckelt; ohne sonstige Begriffe entfällt die Deckelung,
+        # damit die Anfrage nicht leer bleibt.
+        optional = [t for t in _tokens([*optional_texts, *concept_terms(" ".join(optional_texts))]) if t not in base]
+        return base + (optional[:MAX_OPTIONAL_TERMS] if base else optional)
 
-    def _need_queries(self, profile: RequirementProfile) -> list[tuple[str, list[str], str]]:
-        """(Bezeichnung, BM25-Begriffe, Embedding-Text) je Informationsbedarf."""
+    def _need_queries(self, profile: RequirementProfile) -> list[tuple[str, list[str], str, Priority]]:
+        """(Bezeichnung, BM25-Begriffe, Embedding-Text, Priorität) je Informationsbedarf. Zwingende Bedarfe stehen
+        zuerst, damit die Begrenzung auf `MAX_NEED_QUERIES` sie nie wegen optionaler Bedarfe verdrängt."""
         out = []
-        for need in profile.required_information[:MAX_NEED_QUERIES]:
+        needs = sorted(profile.required_information, key=lambda n: PRIORITY_ORDER[n.priority])  # stabil
+        for need in needs[:MAX_NEED_QUERIES]:
             terms = _tokens([need.text, *need.search_terms, *concept_terms(need.text)])
             text = ". ".join([need.text, ", ".join(need.search_terms)]).strip(". ")
-            out.append((need.text, terms, text))
+            out.append((need.text, terms, text, need.priority))
         return out
 
     def _semantic_text(self, profile: RequirementProfile) -> str:
+        """Optionale Angaben stehen am Ende, damit die Längenbegrenzung zuerst sie trifft."""
+        needs, subjects = profile.required_information, profile.research_subjects
         parts = [profile.research_question]
-        parts += [n.text for n in profile.required_information]
-        parts += [s.text for s in profile.research_subjects]
+        parts += [n.text for n in needs if n.priority != Priority.OPTIONAL]
+        parts += [s.text for s in subjects if s.priority != Priority.OPTIONAL]
         parts += profile.search_terms[:10]
+        parts += [n.text for n in needs if n.priority == Priority.OPTIONAL]
+        parts += [s.text for s in subjects if s.priority == Priority.OPTIONAL]
         return " | ".join(p for p in parts if p)[:1500]
 
     # ------------------------------------------------------------------ Filter
@@ -118,7 +144,8 @@ class DatasetSearch:
                 reason = f"Periodizität {d.periodicity} nicht im Filter."
             elif f.identifiers_any and not (set(d.identifiers) & set(f.identifiers_any)):
                 reason = "Keiner der gewünschten Identifikatoren im Katalog dokumentiert."
-            elif f.apply_time_filter:
+            elif f.apply_time_filter and profile.time_period.priority == Priority.MANDATORY:
+                # KO nur für einen zwingenden Zeitraum; sonst bleibt der Datensatz (Status CONFLICT auf der Karte)
                 reason = mc.time_exclusion(d, profile.time_period)
                 if f.assume_open_end_ongoing and reason and d.time.end_year is None:
                     reason = None
@@ -163,7 +190,7 @@ class DatasetSearch:
         mode = "keywords_only"
         if use_embedding:
             if self.embeddings.configured:
-                ranked = self.embeddings.rank([self._semantic_text(profile)] + [t for _, _, t in needs], allowed)
+                ranked = self.embeddings.rank([self._semantic_text(profile)] + [n[2] for n in needs], allowed)
                 if ranked:
                     mode = "hybrid" if use_bm25 else "semantic_only"
                     sem_rank = {abbr: r for r, (abbr, _) in enumerate(ranked[0][:sem_top], start=1)}
@@ -203,16 +230,18 @@ class DatasetSearch:
         return SearchOutcome(mode, terms, cards, ex, notices)
 
     def _coverage(self, needs, need_sem_top: list[set[str]], allowed: set[str]) -> dict[str, list[tuple[str, str]]]:
-        """Je Datensatz: Informationsbedarfe, die er (laut Textindiz) abdecken könnte, samt Rolle."""
+        """Je Datensatz: Informationsbedarfe (Bezeichnung, Priorität), die er laut Textindiz thematisch adressieren
+        könnte. Das ist Relevanz, kein Beleg für eine Variable (siehe `mc.variables_check`); die Priorität des Bedarfs
+        ändert nichts an dieser Bewertung, sie benennt nur, welche Art von Bedarf adressiert wird."""
         cov: dict[str, list[tuple[str, str]]] = {}
         bm25 = self.searcher.bm25
-        for n, (label, terms, _) in enumerate(needs):
+        for n, (label, terms, _, priority) in enumerate(needs):
             scores = {a: bm25.score(terms, self._index[a]) for a in allowed} if terms else {}
             top = max(scores.values(), default=0.0)
             hits = {a for a, s in scores.items() if top > 0 and s >= COVER_BM25_REL * top}
             hits |= need_sem_top[n] if n < len(need_sem_top) else set()
             for a in hits:
-                cov.setdefault(a, []).append((label, ""))
+                cov.setdefault(a, []).append((label, priority.value))
         return cov
 
     # ------------------------------------------------------------------ Karten
@@ -240,7 +269,15 @@ class DatasetSearch:
                        + (f" (Rang {sem} von {sem_top} betrachteten)." if sem else "."))
         labels = [c[0] for c in covers]
         if labels:
-            why.append("Deckt möglicherweise folgende Informationen ab: " + "; ".join(labels) + ".")
+            if len({n.priority for n in profile.required_information}) > 1:  # nur bei unterschiedlichen Prioritäten
+                groups = [f"{PRIORITY_LABELS[p].lower()}: " + "; ".join(lbl for lbl, q in covers if q == p)
+                          for p in Priority if any(q == p for _, q in covers)]
+                why.append("Deckt möglicherweise folgende Informationen ab (" + ", ".join(groups) + ").")
+            else:
+                why.append("Deckt möglicherweise folgende Informationen ab: " + "; ".join(labels) + ".")
+        if time_chk.status == Status.CONFLICT and profile.time_period.priority != Priority.MANDATORY:
+            why.append("Der gesuchte Zeitraum ist nicht als zwingend eingestuft: Der Datensatz bleibt trotz "
+                       "fehlender dokumentierter Überschneidung sichtbar.")
         unit = CATEGORY_TO_UNIT.get(ds.category)
         if unit:
             why.append(f"Kategorie {ds.category} (Beobachtungseinheit voraussichtlich: {unit}).")
@@ -257,7 +294,8 @@ class DatasetSearch:
             url=ds.url, parts=[Part(abbreviation=p.get("abbreviation", ""), description=p.get("description", ""))
                                for p in ds.parts],
             found_by=found_by, keyword_rank=kw, semantic_rank=sem, matched_terms=matched[:12],
-            why=why, covers=labels, roles=roles, checks=checks, missing_info=missing)
+            why=why, covers=labels, covers_priorities={label: q for label, q in covers}, roles=roles,
+            checks=checks, missing_info=missing)
 
     @staticmethod
     def _roles(profile: RequirementProfile, covered: list[str]) -> list[RoleHint]:
