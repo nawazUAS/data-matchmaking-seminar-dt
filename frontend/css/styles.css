@@ -309,3 +309,72 @@ details[open] > summary::before { transform: rotate(90deg); }
   .step--current .step__label { display: inline; }
   .help::after { left: auto; right: -8px; }
 }
+
+/* ---------- Expertentest (nur aktiv, wenn das Backend den Modus einschaltet) ---------- */
+.expert-bar { border: 1px solid var(--line-strong); border-left: 4px solid var(--brand); background: var(--brand-soft); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 22px; }
+.expert-bar__row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+.expert-bar__id { color: var(--ink-3); font-size: 12.5px; }
+.expert-bar__right { display: flex; align-items: center; gap: 12px; }
+.expert-bar p { color: var(--ink-2); font-size: 13px; margin-top: 4px; }
+.expert-progress { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin-top: 8px; }
+.expert-progress__seg { height: 6px; border-radius: 3px; background: var(--line-strong); }
+.expert-progress__seg.is-done { background: var(--brand); }
+.expert-progress__seg.is-current { background: var(--brand); opacity: .55; }
+.ask--readonly { cursor: default; color: var(--ink-2); }
+.rate { display: grid; gap: 18px; }
+.rate-q { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin: 0; min-width: 0; }
+.rate-q--primary { border: 2px solid var(--brand); background: var(--brand-soft); padding: 18px 20px; }
+.rate-q__title { display: flex; align-items: baseline; gap: 8px; font-weight: 650; font-size: 15.5px; padding: 0 6px; }
+.rate-q--primary .rate-q__title { font-size: 17px; color: var(--brand-ink); }
+.rate-q__no { color: var(--ink-3); font-weight: 600; }
+.rate-q__text { color: var(--ink-2); margin: 4px 0 10px; font-size: 14px; }
+.rate-opts { display: grid; gap: 8px; }
+.dim { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 8px 0 4px; min-width: 0; }
+.dim legend { font-weight: 600; font-size: 14px; padding: 0; }
+.dim__opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0; }
+.rate .pick { padding: 9px 12px 9px 36px; }
+.rate-text { width: 100%; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 10px 12px; resize: vertical; min-height: 96px; font-size: 14.5px; }
+.rate-text:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+.rate-err { color: var(--bad); font-size: 13px; margin-top: 6px; font-weight: 600; }
+.rate-subject { margin: 0 0 16px; padding: 2px 0 2px 14px; border-left: 3px solid var(--teal); }
+.rate-subject small { color: var(--ink-3); font-size: 12.5px; }
+.done-list { list-style: none; padding: 0; margin: 0 0 24px; display: grid; gap: 0; }
+.done-list li { display: grid; grid-template-columns: 70px 1fr; gap: 2px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.done-list__q { color: var(--ink-2); }
+.done-list__r { grid-column: 2; color: var(--ink-3); font-size: 13px; }
+@media (max-width: 640px) { .dim__opts { grid-template-columns: 1fr 1fr; } }
+
+/* ---- Expertentest: Simulationshinweis und Administrator-Bereich ---- */
+.expert-bar p.expert-bar__note { font-size: 12px; color: var(--ink-3); }
+.adm-muted { color: var(--ink-3); font-size: 13px; }
+.adm-form { display: flex; flex-direction: column; gap: 10px; max-width: 420px; margin-top: 14px; }
+.adm-input { font: inherit; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); min-width: 0; }
+.adm-tabs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+.adm-tabs__right { margin-left: auto; }
+.adm-tab { font: inherit; background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 12px; cursor: pointer; color: var(--ink-2); }
+.adm-tab.is-current { border-bottom-color: var(--brand); color: var(--brand-ink); font-weight: 600; }
+.adm-cases, .adm-runs, .adm-picks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.adm-case { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px; }
+.adm-case__head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.adm-case__head .btn { margin-left: auto; }
+.adm-case__q, .adm-q { margin: 8px 0; color: var(--ink-2); }
+.adm-run { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--line); }
+.adm-run__meta { color: var(--ink-3); font-size: 12.5px; }
+.adm-run__actions { margin-left: auto; display: flex; gap: 6px; }
+.adm-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: var(--unk-soft); color: var(--unk); }
+.adm-badge.is-ok { background: var(--ok-soft); color: var(--ok); }
+.adm-badge.is-off { background: var(--bad-soft); color: var(--bad); }
+.adm-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+.adm-steps { display: flex; flex-direction: column; gap: 8px; }
+.adm-step { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 12px; }
+.adm-step summary { cursor: pointer; }
+.adm-json { max-height: 420px; overflow: auto; font-size: 12px; background: var(--surface-2); padding: 10px; border-radius: var(--radius-sm); white-space: pre-wrap; word-break: break-word; }
+.adm-pick { display: grid; grid-template-columns: auto auto auto 1fr auto; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 12px; }
+.adm-pick.is-off { opacity: .6; }
+.adm-pick .adm-case__q { grid-column: 1 / -1; margin: 0; }
+.adm-pick__move { display: flex; gap: 4px; }
+.adm-preview { border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 10px 14px; margin: 12px 0; }
+.adm-preview.is-ok { background: var(--ok-soft); }
+.adm-preview.is-bad { background: var(--bad-soft); }
+.adm-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.adm-table th, .adm-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }

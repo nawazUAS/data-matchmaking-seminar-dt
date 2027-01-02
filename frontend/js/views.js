@@ -102,13 +102,15 @@ function itemTitle(item) {
 
 function chipsEditor(ctx, list, { focusKey, placeholder, make, plain = false }) {
   const rerender = ctx.rerender;
+  const locked = !!ctx.state.locked; // Expertentest/DEV-Aufzeichnung: Datenbedarf ist festgelegt, nichts ergänzen/löschen
   const chips = h("div", { class: "chips" }, list.map((item, i) => {
     const text = plain ? item : item.text;
-    return h("span", { class: `chip ${plain ? "chip--plain" : ""}`, title: plain ? "" : itemTitle(item) },
+    return h("span", { class: `chip ${plain ? "chip--plain" : ""} ${locked ? "chip--static" : ""}`, title: plain ? "" : itemTitle(item) },
       h("span", { class: "chip__text", text }),
-      h("button", { class: "chip__x", type: "button", "aria-label": `${text} entfernen`, text: "×",
+      locked ? null : h("button", { class: "chip__x", type: "button", "aria-label": `${text} entfernen`, text: "×",
         onclick: () => { list.splice(i, 1); rerender(); } }));
   }));
+  if (locked) return h("div", { class: "row__body" }, list.length ? chips : null);
   const input = h("input", { class: "input", type: "text", maxlength: "120", placeholder, "aria-label": placeholder, dataset: { focus: focusKey } });
   const add = () => {
     const text = input.value.trim().replace(/\s+/g, " ");
@@ -140,6 +142,7 @@ function openQuestion(p, field, known) {
 
 function timeEditor(ctx) {
   const tp = ctx.state.profile.time_period;
+  if (ctx.state.locked) return h("div", { class: "row__body" }, h("p", { text: tp.start === null ? "unbekannt" : `${tp.start}${tp.end !== null ? ` – ${tp.end}` : ""}` }));
   const mk = (key, label) => {
     const el = h("input", { class: "input input--num", type: "number", min: "1800", max: "2100", step: "1", "aria-label": label,
       placeholder: label, dataset: { focus: `time_${key}` } });
@@ -224,7 +227,8 @@ export function profileView(ctx) {
   const question = live ? st.question : p.research_question;
 
   const head = h("div", { class: "section-head" }, h("div", {}, h("h2", { text: "Datenbedarf" }),
-    h("p", { text: st.developer ? "Wähle das Suchverfahren und prüfe die abgeleiteten Anforderungen. Ergänze, was fehlt."
+    h("p", { text: st.locked ? "Die abgeleiteten Anforderungen sind für den Test festgelegt und können nicht geändert werden. Weiter mit der Datensatzsuche."
+      : st.developer ? "Wähle das Suchverfahren und prüfe die abgeleiteten Anforderungen. Ergänze, was fehlt."
       : "Prüfe die abgeleiteten Anforderungen. Ergänze, was fehlt." })));
   const ref = questionRef(st, question);
 
@@ -238,8 +242,9 @@ export function profileView(ctx) {
   const timeKnown = p.time_period.start !== null;
   const info = p.required_information.length > 0;
   const geo = p.geographic_scope.length > 0;
+  const ask = (field, known) => (st.locked ? null : openQuestion(p, field, known)); // keine Eingabeaufforderung im Test
   return h("div", {},
-    h("button", { class: "btn btn--ghost back", type: "button", text: "← Andere Frage", onclick: () => ctx.goto(1) }),
+    st.locked ? null : h("button", { class: "btn btn--ghost back", type: "button", text: "← Andere Frage", onclick: () => ctx.goto(1) }),
     head,
     banners(p.notices, "warn"),
     st.error ? h("p", { class: "banner banner--error", role: "alert", text: st.error }) : null,
@@ -247,16 +252,16 @@ export function profileView(ctx) {
     h("div", { class: "req" },
       row("Forschungsgegenstand", "Worum geht es?", null, p.research_subjects.length > 0,
         chipsEditor(ctx, p.research_subjects, { focusKey: "subjects", placeholder: "Gegenstand ergänzen", make: userItem })),
-      row("Benötigte Informationen", "Variablen, Messgrößen", openQuestion(p, "required_information", info), info,
+      row("Benötigte Informationen", "Variablen, Messgrößen", ask("required_information", info), info,
         chipsEditor(ctx, p.required_information, { focusKey: "info", placeholder: "Information ergänzen (z. B. Kreditvolumen)", make: userNeed })),
-      row("Zeitraum", "Jahre", openQuestion(p, "time_period", timeKnown), timeKnown, timeEditor(ctx)),
-      row("Geografische Abdeckung", null, openQuestion(p, "geographic_scope", geo), geo,
+      row("Zeitraum", "Jahre", ask("time_period", timeKnown), timeKnown, timeEditor(ctx)),
+      row("Geografische Abdeckung", null, ask("geographic_scope", geo), geo,
         chipsEditor(ctx, p.geographic_scope, { focusKey: "geo", placeholder: "Region ergänzen (z. B. Deutschland)", make: userItem }))),
     details("Suchbegriffe anpassen",
       h("p", { class: "row__hint", text: "Diese Begriffe steuern die Stichwortsuche. Der Datenkatalog ist überwiegend englisch." }),
       h("div", {}, h("strong", { text: "Suchbegriffe" }), chipsEditor(ctx, p.search_terms, { focusKey: "terms", placeholder: "Suchbegriff ergänzen", make: (t) => t, plain: true })),
       h("div", {}, h("strong", { text: "Synonyme / alternative Fachbegriffe" }), chipsEditor(ctx, p.synonyms, { focusKey: "syn", placeholder: "Synonym ergänzen", make: (t) => t, plain: true }))),
-    searchSetup(ctx));
+    st.locked ? null : searchSetup(ctx));
 }
 
 // ---------------------------------------------------------------- Datensätze
@@ -377,7 +382,11 @@ export function recommendationView(ctx) {
     questionRef(ctx.state),
     h("div", { class: "actions__right nav-row" },
       h("button", { class: "btn", type: "button", text: "← Anforderungen anpassen", onclick: () => ctx.goto(2) }),
-      h("button", { class: "btn btn--primary", type: "button", text: "Neue Frage", onclick: () => ctx.reset() })),
+      ctx.state.expertMode
+        ? h("button", { class: "btn btn--primary", type: "button", text: "Weiter zur fachlichen Bewertung →", onclick: () => ctx.goto(6) })
+        : ctx.state.devRun
+          ? h("button", { class: "btn btn--primary", type: "button", text: "Zum Administrator-Bereich →", onclick: () => ctx.devClose() })
+          : h("button", { class: "btn btn--primary", type: "button", text: "Neue Frage", onclick: () => ctx.reset() })),
     h("p", { class: "decision", text: r.caveats[0] }),
     hasCombos ? [
       primary ? combinationCard(primary, true) : null,

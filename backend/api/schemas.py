@@ -29,6 +29,8 @@ class SearchRequest(BaseModel):
 class HealthResponse(BaseModel):
     status: str
     developer_mode: bool
+    expert_test_mode: bool = False
+    expert_mode: Literal["dev", "final"] | None = None
     llm_configured: bool
     semantic_search_configured: bool
     datasets: int

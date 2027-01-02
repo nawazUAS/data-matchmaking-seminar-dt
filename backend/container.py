@@ -8,6 +8,8 @@ from backend.core.catalog import Catalog, load_catalog
 from backend.core.search import Searcher
 
 from .config import Settings, load_settings
+from .expert_test.dev_service import DevRecordingService, build_dev_service
+from .expert_test.service import ExpertTestService, build_expert_service, build_store
 from .services.compatibility_engine import CompatibilityEngine
 from .services.data_reports import DataReportResolver
 from .services.dataset_search import DatasetSearch
@@ -26,6 +28,8 @@ class Services:
     engine: CompatibilityEngine
     recommender: RecommendationService
     reports: DataReportResolver = field(default_factory=DataReportResolver)
+    expert: ExpertTestService | None = None  # nur bei EXPERT_TEST_MODE_FINAL (Wiedergabe)
+    dev: DevRecordingService | None = None  # nur bei EXPERT_TEST_MODE_DEV (Aufzeichnung)
 
 
 def build_services(settings: Settings | None = None, analyzer_backend: AnalyzerBackend | None = None,
@@ -42,4 +46,11 @@ def build_services(settings: Settings | None = None, analyzer_backend: AnalyzerB
                                 settings.cache_dir)
     search = DatasetSearch(catalog, Searcher(catalog), embeddings)
     engine = CompatibilityEngine(catalog)
-    return Services(settings, catalog, analyzer, embeddings, search, engine, RecommendationService(search, engine))
+    services = Services(settings, catalog, analyzer, embeddings, search, engine, RecommendationService(search, engine))
+    if settings.expert_test_mode_final:
+        services.expert = build_expert_service(settings, llm_configured=analyzer.llm_configured,
+                                               semantic_search_configured=embeddings.configured)
+    elif settings.expert_test_mode_dev:
+        services.dev = build_dev_service(settings, build_store(settings), llm_configured=analyzer.llm_configured,
+                                         semantic_search_configured=embeddings.configured)
+    return services

@@ -4,6 +4,7 @@
 # Secrets
 .env
 .env.*
+!.env.example
 
 # Python
 .venv/
@@ -17,9 +18,12 @@ __pycache__/
 # Lokaler Embedding-Cache und Testcache
 .cache/
 .vercel
-.env*
+.env
 
 context/
 
 # Office-Sperrdateien
 ~$*
+
+# Expertentest-Datenbank (Bewertungen, Workflow-Läufe)
+var/

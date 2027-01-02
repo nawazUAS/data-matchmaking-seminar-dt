@@ -9,6 +9,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from .api.expert_dev_routes import router as expert_dev_router
+from .api.expert_routes import router as expert_router
 from .api.routes import router
 from .config import Settings
 from .container import Services, build_services
@@ -66,6 +68,10 @@ def create_app(
         )
 
     app.include_router(router)
+    if app.state.services.expert is not None:
+        app.include_router(expert_router)
+    if app.state.services.dev is not None:
+        app.include_router(expert_dev_router)
     images = app.state.services.settings.images_dir
     if images.is_dir():  # vor dem Frontend-Mount, sonst würde "/" die Route verdecken
         app.mount("/images", StaticFiles(directory=images), name="images")

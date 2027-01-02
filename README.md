@@ -53,6 +53,35 @@ Die Entscheidung fällt vollständig im Backend: In der Nutzersicht ignoriert de
 
 An OpenAI werden gesendet: die Forschungsfrage (Analyse), der abgeleitete Anforderungstext (Embedding der Suchanfrage) und die Katalogtexte (Name, Kategorie, Teilbestände) einmalig für die Dataset-Vektoren (lokal in `.cache/` zwischengespeichert).
 
+### Expertentest (DEV und FINAL)
+
+Zwei getrennte Modi, nur per Umgebung/`.env` schaltbar (Neustart nötig, nie per Frontend). Beide gleichzeitig aktiv ergeben eine Konfigurationsfehlermeldung beim Start; beide aus = die Anwendung verhält sich unverändert (keine DB, keine `/api/expert`-Routen). Es gibt keine zweite Anwendung: DEV und FINAL nutzen den bestehenden Workflow und dieselbe Oberfläche.
+
+- **`EXPERT_TEST_MODE_DEV`** (Administratoren): Einer der zehn Fälle aus `data/expert_test_cases.json` wird mit dem echten Workflow (LLM, Suche, Kombination) durchlaufen und vollständig aufgezeichnet (Forschungsfrage, Ableitung, Konkretisierung, Datensatzsuche, Kombination, Ergebnis; jeder Schritt sofort nach Abschluss gespeichert). Derselbe Fall ist beliebig oft spielbar, jeder Durchlauf hat eine eigene Run-ID; ältere Entwürfe werden nie überschrieben. Im Administrator-Bereich gibt es je Durchlauf eine Detailansicht mit JSON-Download und die Aktionen „Für FINAL-Modus freigeben“ oder „Verwerfen“. Freigegebene Durchläufe sind unveränderlich, unvollständige nicht freigebbar. Dort wird auch die FINAL-Evaluationsversion zusammengestellt (Fälle wählen, je Fall einen freigegebenen Run bestimmen, Reihenfolge, Fälle ausschließen, prüfen) und mit „FINAL-Evaluationsversion veröffentlichen“ als unveränderliche Version erzeugt (`data/expert_final/final_vNNN.json`, zusätzlich unveränderlich in der DB).
+- **`EXPERT_TEST_MODE_FINAL`** (Experten): Spielt die freigegebenen DEV-Aufzeichnungen der veröffentlichten Version als „standardisierte Simulation“ ab. Es läuft kein LLM, kein Embedding, keine Suche und keine Kombination; alle Experten sehen identische Ergebnisse, die Stream-Vorschau wird als Replay wiedergegeben. Danach folgt Schritt „07 – Fachliche Bewertung“ (Fragebogen Version 1, unverändert). Der Workflow ist für Experten schreibgeschützt. Sessions sind unterbrech- und fortsetzbar, Antwort-Entwürfe werden gespeichert; laufende Sessions bleiben auf ihrer FINAL-Version. Ohne veröffentlichte Version antwortet der Start mit 409; die Version muss zuvor im DEV-Modus veröffentlicht werden.
+
+| Variable | Bedeutung | Standard |
+|---|---|---|
+| `EXPERT_TEST_MODE_DEV` | `true` schaltet den DEV-Modus ein (benötigt `EXPERT_TEST_ADMIN_TOKEN`) | `false` |
+| `EXPERT_TEST_MODE_FINAL` | `true` schaltet den FINAL-Modus ein | `false` |
+| `EXPERT_TEST_ADMIN_TOKEN` | Administrator-Token (mindestens 16 Zeichen), nur im Header `X-Admin-Token`, nie per Query | – |
+| `EXPERT_TEST_DB_PATH` | SQLite-Datei für Sessions, Aufzeichnungen, FINAL-Versionen und Bewertungen | `var/expert_test.sqlite3` |
+| `EXPERT_TEST_FINAL_DIR` | Verzeichnis der veröffentlichten FINAL-Versionsdateien | `data/expert_final/` |
+| `EXPERT_TEST_BLOB` | `true` sichert die SQLite-Datei nach jeder Bewertung in Vercel Blob (Erweiterungen wie Retry und Sync-Status sind zurückgestellt) | `false` |
+| `EXPERT_TEST_BLOB_ACCESS` | `private` oder `public`; muss zum Zugriffsmodus des Blob-Stores passen | `private` |
+
+Die frühere Einzelvariable `EXPERT_TEST_MODE` wird nicht mehr ausgewertet (nur eine Log-Warnung).
+
+Die Experten-Session hängt an einem HttpOnly-Cookie (`SameSite=Strict`), in der Datenbank steht nur dessen Hash. Gesichert werden Experten-ID, Session-ID, FINAL-Version, aktueller Fall, Status je Fall, abgespielte Schritte, Antworten (auch Entwürfe) und Zeitstempel. Nach einem Neuladen wird der Stand wiederhergestellt. Oben rechts setzt „↺ Zurücksetzen“ den Durchlauf zurück; die verworfene Session bleibt mit Status `reset` in Datenbank und Export (Spalte `session_status`).
+
+Der Administrator-Bereich liegt im DEV-Modus außerhalb einer Aufzeichnung, im FINAL-Modus unter `#admin`; das Token bleibt nur im Speicher des Browsers. Fall-IDs (`GT_…`) und Run-IDs erscheinen nie im Experten-Frontend, nur im Admin-Bereich und im Export (Teilnehmer-ID, Session-ID, Fall-ID, DEV-Run-ID, FINAL-Version, Zwischenergebnisse, Empfehlung, Antworten, Freitext, Zeitstempel/Status):
+
+```bash
+curl -H "X-Admin-Token: $EXPERT_TEST_ADMIN_TOKEN" "http://127.0.0.1:8000/api/expert/admin/export?format=json"   # oder format=csv
+```
+
+**Vercel Blob:** Mit `EXPERT_TEST_BLOB=true` wird nach jeder abgeschickten Bewertung (und nach „Zurücksetzen“) ein konsistentes Abbild der SQLite-Datei unter `expert-test/expert_test.sqlite3` im Blob-Store überschrieben; Fehler werden nur geloggt und brechen den Test nie ab. Fehlt die lokale Datei beim Start (auf Vercel liegt sie unter `/tmp` und ist flüchtig), wird das letzte Abbild zurückgespielt. Zugangsdaten liefert Vercel (`BLOB_READ_WRITE_TOKEN` bzw. OIDC, wenn der Store mit dem Projekt verbunden ist), nie der Code. Der Zugriffsmodus wird beim Anlegen des Stores festgelegt: Die Antworten der Experten gehören in einen **privaten** Store (Standard `EXPERT_TEST_BLOB_ACCESS=private`); bei einem öffentlichen Store wären sie über die Blob-URL ohne Anmeldung abrufbar. Grenze: Laufen mehrere Vercel-Instanzen parallel, hat jede ihre eigene SQLite-Datei und das letzte Abbild überschreibt die anderen; für den Test daher ein Deployment mit einer Instanz nutzen oder lokal testen.
+
 ## Tests
 
 ```bash

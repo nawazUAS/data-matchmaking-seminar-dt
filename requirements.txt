@@ -4,3 +4,4 @@ uvicorn==0.56.0
 pydantic==2.14.4
 networkx==3.7
 openai==3.66.0
+vercel-blob==0.6.6

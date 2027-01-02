@@ -42,10 +42,7 @@
       "period": "1999–2018",
       "source_type": "intern",
       "catalog_datasets_raw": "JANIS-Ustan; MiDi",
-      "catalog_datasets": [
-        "JANIS-Ustan",
-        "MiDi"
-      ],
+      "catalog_datasets": ["JANIS-Ustan", "MiDi"],
       "dataset_description": "Datensatz: JANIS-Ustan – Jahresabschlussdaten und Unternehmensperformance. MiDi – ausländische Direktinvestitionen und internationale Unternehmensbeteiligungen.",
       "linkage": {
         "path_raw": "MiDi (AWMUS_CD) ↔ JANIS-Ustan (JANIS_CD)",
@@ -55,15 +52,11 @@
             "step": 1,
             "dataset_a": {
               "dataset_id": "MiDi",
-              "identifiers": [
-                "AWMUS_CD"
-              ]
+              "identifiers": ["AWMUS_CD"]
             },
             "dataset_b": {
               "dataset_id": "JANIS-Ustan",
-              "identifiers": [
-                "JANIS_CD"
-              ]
+              "identifiers": ["JANIS_CD"]
             },
             "basis": "im Mapping hinterlegte Identifier-Zuordnung"
           }
@@ -123,11 +116,7 @@
         }
       ],
       "unlabeled_annotation": null,
-      "source_sheets": [
-        "gt_cases",
-        "gt_datsets",
-        "gt_all_for_prompt"
-      ]
+      "source_sheets": ["gt_cases", "gt_datsets", "gt_all_for_prompt"]
     },
     {
       "gt_id": "GT_009",
@@ -140,10 +129,7 @@
       "period": "01/2014–06/2015",
       "source_type": "extern",
       "catalog_datasets_raw": "CSDB; SHS-Base plus",
-      "catalog_datasets": [
-        "CSDB",
-        "SHS-Base plus"
-      ],
+      "catalog_datasets": ["CSDB", "SHS-Base plus"],
       "dataset_description": "Datensatz: CSDB – Anleihemerkmale, Kurse und Renditen. SHS-Base plus – Wertpapierbestände deutscher Banken.",
       "linkage": {
         "path_raw": "CSDB (ISIN) ↔ SHS-Base plus (ISIN)",
@@ -153,15 +139,11 @@
             "step": 1,
             "dataset_a": {
               "dataset_id": "CSDB",
-              "identifiers": [
-                "ISIN"
-              ]
+              "identifiers": ["ISIN"]
             },
             "dataset_b": {
               "dataset_id": "SHS-Base plus",
-              "identifiers": [
-                "ISIN"
-              ]
+              "identifiers": ["ISIN"]
             },
             "basis": "gemeinsame Wertpapierkennung"
           }
@@ -205,10 +187,7 @@
         }
       ],
       "unlabeled_annotation": null,
-      "source_sheets": [
-        "gt_cases",
-        "gt_datsets"
-      ]
+      "source_sheets": ["gt_cases", "gt_datsets"]
     },
     {
       "gt_id": "GT_010",
@@ -221,11 +200,7 @@
       "period": "09/2009–06/2017",
       "source_type": "intern",
       "catalog_datasets_raw": "IFS-Base; CSDB; SHS-Base plus",
-      "catalog_datasets": [
-        "IFS-Base",
-        "CSDB",
-        "SHS-Base plus"
-      ],
+      "catalog_datasets": ["IFS-Base", "CSDB", "SHS-Base plus"],
       "dataset_description": "Datensatz: IFS-Base – Fondsinformationen und Wertpapierbestände. CSDB – Anleihepreise, Renditen und Wertpapiermerkmale. SHS-Base plus – Wertpapierbestände institutioneller Anleger.",
       "linkage": {
         "path_raw": "IFS-Base (ISIN) ↔ CSDB (ISIN) ↔ SHS-Base plus (ISIN)",
@@ -235,15 +210,11 @@
             "step": 1,
             "dataset_a": {
               "dataset_id": "IFS-Base",
-              "identifiers": [
-                "ISIN"
-              ]
+              "identifiers": ["ISIN"]
             },
             "dataset_b": {
               "dataset_id": "CSDB",
-              "identifiers": [
-                "ISIN"
-              ]
+              "identifiers": ["ISIN"]
             },
             "basis": "gemeinsame Wertpapierkennung"
           },
@@ -251,15 +222,11 @@
             "step": 2,
             "dataset_a": {
               "dataset_id": "CSDB",
-              "identifiers": [
-                "ISIN"
-              ]
+              "identifiers": ["ISIN"]
             },
             "dataset_b": {
               "dataset_id": "SHS-Base plus",
-              "identifiers": [
-                "ISIN"
-              ]
+              "identifiers": ["ISIN"]
             },
             "basis": null
           }
@@ -320,10 +287,7 @@
         }
       ],
       "unlabeled_annotation": null,
-      "source_sheets": [
-        "gt_cases",
-        "gt_datsets"
-      ]
+      "source_sheets": ["gt_cases", "gt_datsets"]
     },
     {
       "gt_id": "GT_012",
@@ -336,10 +300,7 @@
       "period": "Haushalte: 09/2021–04/2022; Unternehmen: 07/2021–03/2022",
       "source_type": "intern",
       "catalog_datasets_raw": "BOP-HH; BOP-F",
-      "catalog_datasets": [
-        "BOP-HH",
-        "BOP-F"
-      ],
+      "catalog_datasets": ["BOP-HH", "BOP-F"],
       "dataset_description": "Datensatz: BOP-HH – Haushaltsbefragungen zu Inflationserwartungen und persönlich erlebten Energiepreiserhöhungen. BOP-F – Unternehmensbefragungen zu Inflationserwartungen und Energiepreisen.",
       "linkage": {
         "path_raw": "Keine direkte Datensatzverknüpfung über einen gemeinsamen Identifier dokumentiert.",
@@ -384,10 +345,7 @@
         }
       ],
       "unlabeled_annotation": null,
-      "source_sheets": [
-        "gt_cases",
-        "gt_datsets"
-      ]
+      "source_sheets": ["gt_cases", "gt_datsets"]
     },
     {
       "gt_id": "GT_013",
@@ -400,11 +358,7 @@
       "period": "2001–2013 (Hauptanalyse: 2002–2013)",
       "source_type": "extern",
       "catalog_datasets_raw": "SITS; MiDi; JANIS-UstanSITS; MiDi; JANIS-Ustan",
-      "catalog_datasets": [
-        "SITS",
-        "MiDi",
-        "JANIS-Ustan"
-      ],
+      "catalog_datasets": ["SITS", "MiDi", "JANIS-Ustan"],
       "dataset_description": "Datensatz: SITS – Dienstleistungsimporte nach Partnerland und Dienstleistungsart. MiDi – internationale Unternehmensbeteiligungen und Beschäftigung. JANIS-Ustan – Beschäftigungs- und Jahresabschlussdaten.",
       "linkage": {
         "path_raw": "SITS (AWMUS_CD) ↔ MiDi (AWMUS_CD); JANIS-Ustan (JANIS_CD, USTAN_CD) über Identifier-Zuordnung",
@@ -414,15 +368,11 @@
             "step": 1,
             "dataset_a": {
               "dataset_id": "SITS",
-              "identifiers": [
-                "AWMUS_CD"
-              ]
+              "identifiers": ["AWMUS_CD"]
             },
             "dataset_b": {
               "dataset_id": "MiDi",
-              "identifiers": [
-                "AWMUS_CD"
-              ]
+              "identifiers": ["AWMUS_CD"]
             },
             "basis": "gemeinsamer Unternehmensidentifikator"
           },
@@ -430,16 +380,11 @@
             "step": 2,
             "dataset_a": {
               "dataset_id": "MiDi",
-              "identifiers": [
-                "AWMUS_CD"
-              ]
+              "identifiers": ["AWMUS_CD"]
             },
             "dataset_b": {
               "dataset_id": "JANIS-Ustan",
-              "identifiers": [
-                "JANIS_CD",
-                "USTAN_CD"
-              ]
+              "identifiers": ["JANIS_CD", "USTAN_CD"]
             },
             "basis": "im Mapping hinterlegte Identifier-Zuordnungen"
           }
@@ -500,10 +445,7 @@
         }
       ],
       "unlabeled_annotation": null,
-      "source_sheets": [
-        "gt_cases",
-        "gt_datsets"
-      ]
+      "source_sheets": ["gt_cases", "gt_datsets"]
     },
     {
       "gt_id": "GT_014",
@@ -516,10 +458,7 @@
       "period": "01/2001–09/2020",
       "source_type": "intern",
       "catalog_datasets_raw": "SITS; SIFCT",
-      "catalog_datasets": [
-        "SITS",
-        "SIFCT"
-      ],
+      "catalog_datasets": ["SITS", "SIFCT"],
       "dataset_description": "Datensatz: SITS – grenzüberschreitender Dienstleistungshandel. SIFCT – internationale Finanz- und Kapitaltransaktionen.",
       "linkage": {
         "path_raw": "SITS (AWMUS_CD) ↔ SIFCT (AWMUS_CD)",
@@ -529,15 +468,11 @@
             "step": 1,
             "dataset_a": {
               "dataset_id": "SITS",
-              "identifiers": [
-                "AWMUS_CD"
-              ]
+              "identifiers": ["AWMUS_CD"]
             },
             "dataset_b": {
               "dataset_id": "SIFCT",
-              "identifiers": [
-                "AWMUS_CD"
-              ]
+              "identifiers": ["AWMUS_CD"]
             },
             "basis": "gemeinsamer Unternehmensidentifikator"
           }
@@ -581,10 +516,7 @@
         }
       ],
       "unlabeled_annotation": null,
-      "source_sheets": [
-        "gt_cases",
-        "gt_datsets"
-      ]
+      "source_sheets": ["gt_cases", "gt_datsets"]
     },
     {
       "gt_id": "GT_015",
@@ -664,9 +596,7 @@
         }
       ],
       "unlabeled_annotation": "Arvand",
-      "source_sheets": [
-        "gt_all_for_prompt"
-      ]
+      "source_sheets": ["gt_all_for_prompt"]
     },
     {
       "gt_id": "GT_016",
@@ -714,9 +644,7 @@
         }
       ],
       "unlabeled_annotation": "Arvand",
-      "source_sheets": [
-        "gt_all_for_prompt"
-      ]
+      "source_sheets": ["gt_all_for_prompt"]
     },
     {
       "gt_id": "GT_020",
@@ -729,10 +657,7 @@
       "period": "2013 Q4–2017 Q4 (Wertpapierbestände; QE-Käufe ab März 2015)",
       "source_type": "extern",
       "catalog_datasets_raw": "SHS-DB; CSDB",
-      "catalog_datasets": [
-        "SHS-DB",
-        "CSDB"
-      ],
+      "catalog_datasets": ["SHS-DB", "CSDB"],
       "dataset_description": "Datensatz: SHS-DB / SHS-S – sektorale Wertpapierbestände nach Anlegergruppe und ISIN. CSDB – Wertpapiermerkmale und Marktpreise.",
       "linkage": {
         "path_raw": "SHS-DB (ISIN) ↔ CSDB (ISIN)",
@@ -742,15 +667,11 @@
             "step": 1,
             "dataset_a": {
               "dataset_id": "SHS-DB",
-              "identifiers": [
-                "ISIN"
-              ]
+              "identifiers": ["ISIN"]
             },
             "dataset_b": {
               "dataset_id": "CSDB",
-              "identifiers": [
-                "ISIN"
-              ]
+              "identifiers": ["ISIN"]
             },
             "basis": "gemeinsame Wertpapierkennung"
           }
@@ -794,10 +715,7 @@
         }
       ],
       "unlabeled_annotation": null,
-      "source_sheets": [
-        "gt_cases",
-        "gt_datsets"
-      ]
+      "source_sheets": ["gt_cases", "gt_datsets"]
     },
     {
       "gt_id": "GT_023",
@@ -810,11 +728,7 @@
       "period": "2011–2020",
       "source_type": "intern",
       "catalog_datasets_raw": "SITS; MiDi; SIFCT",
-      "catalog_datasets": [
-        "SITS",
-        "MiDi",
-        "SIFCT"
-      ],
+      "catalog_datasets": ["SITS", "MiDi", "SIFCT"],
       "dataset_description": "Datensatz: SITS – grenzüberschreitender Dienstleistungshandel. MiDi – internationale Direktinvestitionen und Beteiligungsstrukturen. SIFCT – internationale Finanz- und Kapitaltransaktionen.",
       "linkage": {
         "path_raw": "SITS (AWMUS_CD) ↔ MiDi (AWMUS_CD) ↔ SIFCT (AWMUS_CD)",
@@ -824,15 +738,11 @@
             "step": 1,
             "dataset_a": {
               "dataset_id": "SITS",
-              "identifiers": [
-                "AWMUS_CD"
-              ]
+              "identifiers": ["AWMUS_CD"]
             },
             "dataset_b": {
               "dataset_id": "MiDi",
-              "identifiers": [
-                "AWMUS_CD"
-              ]
+              "identifiers": ["AWMUS_CD"]
             },
             "basis": "gemeinsamer Unternehmensidentifikator"
           },
@@ -840,15 +750,11 @@
             "step": 2,
             "dataset_a": {
               "dataset_id": "MiDi",
-              "identifiers": [
-                "AWMUS_CD"
-              ]
+              "identifiers": ["AWMUS_CD"]
             },
             "dataset_b": {
               "dataset_id": "SIFCT",
-              "identifiers": [
-                "AWMUS_CD"
-              ]
+              "identifiers": ["AWMUS_CD"]
             },
             "basis": "gemeinsamer Unternehmensidentifikator"
           }
@@ -909,10 +815,7 @@
         }
       ],
       "unlabeled_annotation": null,
-      "source_sheets": [
-        "gt_cases",
-        "gt_datsets"
-      ]
+      "source_sheets": ["gt_cases", "gt_datsets"]
     },
     {
       "gt_id": "GT_024",
@@ -925,11 +828,7 @@
       "period": "2018–2024 (empirische Unternehmensdaten); Informationsexperiment 2021–2022",
       "source_type": "extern",
       "catalog_datasets_raw": "BOP-F; AnaCredit; JANIS-Ustan",
-      "catalog_datasets": [
-        "BOP-F",
-        "AnaCredit",
-        "JANIS-Ustan"
-      ],
+      "catalog_datasets": ["BOP-F", "AnaCredit", "JANIS-Ustan"],
       "dataset_description": "Datensatz: BOP-F – Unternehmensbefragungen und Zinserwartungen. JANIS-Ustan – Jahresabschluss- und Bilanzdaten.",
       "linkage": {
         "path_raw": "BOP-F (BBK_SAMPLE_KEY) ↔ AnaCredit (RIAD); BOP-F (BBK_SAMPLE_KEY) ↔ JANIS-Ustan (JANIS_CD / USTAN_CD)",
@@ -939,15 +838,11 @@
             "step": 1,
             "dataset_a": {
               "dataset_id": "BOP-F",
-              "identifiers": [
-                "BBK_SAMPLE_KEY"
-              ]
+              "identifiers": ["BBK_SAMPLE_KEY"]
             },
             "dataset_b": {
               "dataset_id": "AnaCredit",
-              "identifiers": [
-                "RIAD"
-              ]
+              "identifiers": ["RIAD"]
             },
             "basis": "im Mapping hinterlegte Zuordnung von BBK_SAMPLE_KEY zu RIAD"
           },
@@ -955,16 +850,11 @@
             "step": 2,
             "dataset_a": {
               "dataset_id": "BOP-F",
-              "identifiers": [
-                "BBK_SAMPLE_KEY"
-              ]
+              "identifiers": ["BBK_SAMPLE_KEY"]
             },
             "dataset_b": {
               "dataset_id": "JANIS-Ustan",
-              "identifiers": [
-                "JANIS_CD",
-                "USTAN_CD"
-              ]
+              "identifiers": ["JANIS_CD", "USTAN_CD"]
             },
             "basis": "im Mapping hinterlegte Identifier-Zuordnungen"
           }
@@ -1025,26 +915,20 @@
         }
       ],
       "unlabeled_annotation": null,
-      "source_sheets": [
-        "gt_cases",
-        "gt_datsets"
-      ]
+      "source_sheets": ["gt_cases", "gt_datsets"]
     },
     {
       "gt_id": "GT_025",
       "case_type": "combination",
       "dataset_count": 2,
-      "research_question": "Wie beeinflussen die Größe, Produktivität und internationale Produktionsstruktur deutscher multinationaler Unternehmen deren Patentierungsaktivitäten hinsichtlich Umfang, technologischer Ausrichtung, Qualität und geografischer Verteilung, und inwiefern hängen die Standorte ihrer Innovationstätigkeiten mit ihren internationalen Produktionsstandorten zusammen?",
+      "research_question": "Wie beeinflussen die Größe, Produktivität und internationale Produktionsstruktur deutscher multinationaler Unternehmen deren Patentierungsaktivitäten hinsichtlich Umfang, technologischer Ausrichtung, Qualität und Verteilung, und inwiefern hängen die Standorte ihrer Innovationstätigkeiten mit ihren internationalen Produktionsstandorten zusammen?",
       "project_description": null,
       "research_subject": null,
       "paper": "Gumpert, Manova, Rujan & Schnitzer (2025)",
       "period": "1999–2016",
       "source_type": "extern",
       "catalog_datasets_raw": "MiDi; PATSTAT Global",
-      "catalog_datasets": [
-        "MiDi",
-        "PATSTAT Global"
-      ],
+      "catalog_datasets": ["MiDi", "PATSTAT Global"],
       "dataset_description": "Datensatz: MiDi – internationale Unternehmensbeteiligungen, Tochtergesellschaften und Produktionsstandorte. PATSTAT Global – Patentinformationen, Patentfamilien und technologische Klassifikationen.",
       "linkage": {
         "path_raw": "Keine Identifier-Zuordnung zwischen MiDi (AWMUS_CD) und PATSTAT Global (PATSTAT_CD) im vorliegenden Mapping hinterlegt.",
@@ -1054,15 +938,11 @@
             "step": 1,
             "dataset_a": {
               "dataset_id": "MiDi",
-              "identifiers": [
-                "AWMUS_CD"
-              ]
+              "identifiers": ["AWMUS_CD"]
             },
             "dataset_b": {
               "dataset_id": "PATSTAT Global",
-              "identifiers": [
-                "PATSTAT_CD"
-              ]
+              "identifiers": ["PATSTAT_CD"]
             },
             "basis": null
           }
@@ -1106,10 +986,7 @@
         }
       ],
       "unlabeled_annotation": null,
-      "source_sheets": [
-        "gt_cases",
-        "gt_datsets"
-      ]
+      "source_sheets": ["gt_cases", "gt_datsets"]
     }
   ],
   "dataset_usage_summary": [

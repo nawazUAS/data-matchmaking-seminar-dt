@@ -1,0 +1,56 @@
+{
+  "_hinweis": "Nur Fall-ID, Reihenfolge und Forschungsfrage der zehn Expertentest-Fälle (Blatt gt_cases der Vergleichsdaten). Keine Datensätze, Paper oder Referenzen. Wörtlich übernommen; ein Test prüft die Übereinstimmung.",
+  "version": 1,
+  "cases": [
+    {
+      "case_id": "GT_001",
+      "order": 1,
+      "research_question": "Welche Auswirkungen hat die Internationalisierung durch ausländische Direktinvestitionen (FDI) auf die wirtschaftliche Performance deutscher Unternehmen?"
+    },
+    {
+      "case_id": "GT_009",
+      "order": 2,
+      "research_question": "Wie wirkt sich eine Veränderung der Liquidität im Credit Default Swap (CDS)-Markt auf die Anleiherenditen und das Anlageverhalten von Banken aus?"
+    },
+    {
+      "case_id": "GT_010",
+      "order": 3,
+      "research_question": "Wie prozyklisch schichten deutsche institutionelle Investmentfonds ihre Anleiheportfolios bei Veränderungen von Zinsen und Renditeaufschlägen um, und welchen Einfluss hat ihre Nachfrage auf Anleihepreise?"
+    },
+    {
+      "case_id": "GT_012",
+      "order": 4,
+      "research_question": "Wie verändern persönlich erlebte Energiepreiserhöhungen die Inflationserwartungen deutscher Haushalte und Unternehmen, und unterscheiden sich ihre Reaktionen?"
+    },
+    {
+      "case_id": "GT_013",
+      "order": 5,
+      "research_question": "Welche Auswirkungen hat das Offshoring von Dienstleistungen auf die Beschäftigung deutscher Unternehmen, und unterscheiden sich die Effekte zwischen erstmaligem Offshoring und einer Ausweitung bestehender Dienstleistungsimporte?"
+    },
+    {
+      "case_id": "GT_014",
+      "order": 6,
+      "research_question": "Welche Auswirkungen haben Finanzsanktionen auf Deutschlands grenzüberschreitende Kapitalströme und den Waren- und Dienstleistungshandel, und inwieweit entstehen zusätzliche Handelseffekte?"
+    },
+    {
+      "case_id": "GT_020",
+      "order": 7,
+      "research_question": "Wie beeinflussten die Anleihekäufe des Eurosystems die Portfolioumschichtungen verschiedener Anlegergruppen im Euroraum und die Renditen von Staatsanleihen?"
+    },
+    {
+      "case_id": "GT_023",
+      "order": 8,
+      "research_question": "Wie hängt die internationale Verflechtung deutscher Unternehmen über den grenzüberschreitenden Dienstleistungshandel, ausländische Direktinvestitionen sowie internationale Finanz- und Kapitaltransaktionen mit ihrer Exposition gegenüber ausländischen wirtschaftlichen Schocks zusammen?"
+    },
+    {
+      "case_id": "GT_024",
+      "order": 9,
+      "research_question": "Inwiefern beeinflusst die Bereitstellung von Informationen über das geldpolitische Zinsniveau die Zinserwartungen, Kreditaufnahme und Investitionstätigkeit deutscher Unternehmen, und welche Unterschiede bestehen dabei zwischen Unternehmen unterschiedlicher Größe?"
+    },
+    {
+      "case_id": "GT_025",
+      "order": 10,
+      "research_question": "Wie beeinflussen die Größe, Produktivität und internationale Produktionsstruktur deutscher multinationaler Unternehmen deren Patentierungsaktivitäten hinsichtlich Umfang, technologischer Ausrichtung, Qualität und Verteilung, und inwiefern hängen die Standorte ihrer Innovationstätigkeiten mit ihren internationalen Produktionsstandorten zusammen?"
+    }
+  ]
+}

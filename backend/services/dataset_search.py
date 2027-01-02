@@ -54,6 +54,9 @@ class SearchOutcome:
     cards: list[DatasetCard]
     excluded: list[ExcludedDataset]
     notices: list[str] = field(default_factory=list)
+    # Zwischenergebnisse der Suche (Rohwerte je Verfahren, Fusion) nur zur Aufzeichnung im Expertentest (DEV).
+    # Sie ändern weder Ranking noch Anzeige und werden nirgends in der Oberfläche gezeigt.
+    trace: dict = field(default_factory=dict)
 
 
 def _tokens(texts: list[str]) -> list[str]:
@@ -173,6 +176,7 @@ class DatasetSearch:
 
         # 1) BM25 (gesamt)
         kw_rank: dict[str, int] = {}
+        kw_scored: list[tuple[float, str]] = []
         if use_bm25:
             kw_scored = []
             for abbr in allowed:
@@ -185,14 +189,18 @@ class DatasetSearch:
         # 2) Semantik (gesamt + je Informationsbedarf, ein einziger API-Aufruf)
         needs = self._need_queries(profile)
         sem_rank: dict[str, int] = {}
+        sem_queries: list[str] = []
+        sem_scored: list[tuple[str, float]] = []
         need_sem_top: list[set[str]] = [set() for _ in needs]
         sem_top = limit if method == "embedding" else SEMANTIC_TOP
         mode = "keywords_only"
         if use_embedding:
             if self.embeddings.configured:
-                ranked = self.embeddings.rank([self._semantic_text(profile)] + [n[2] for n in needs], allowed)
+                sem_queries = [self._semantic_text(profile)] + [n[2] for n in needs]
+                ranked = self.embeddings.rank(sem_queries, allowed)
                 if ranked:
                     mode = "hybrid" if use_bm25 else "semantic_only"
+                    sem_scored = ranked[0][:sem_top]
                     sem_rank = {abbr: r for r, (abbr, _) in enumerate(ranked[0][:sem_top], start=1)}
                     need_sem_top = [{abbr for abbr, _ in lst[:COVER_SEMANTIC_TOP]} for lst in ranked[1:]]
                 elif use_bm25:
@@ -227,7 +235,20 @@ class DatasetSearch:
                             shown_terms, coverage.get(abbr, []), sem_top)
                  for i, abbr in enumerate(order, start=1)]
         ex = [ExcludedDataset(abbreviation=a, name=self.catalog[a].name, reason=r) for a, r in sorted(excluded.items())]
-        return SearchOutcome(mode, terms, cards, ex, notices)
+        trace = {
+            "method_requested": method, "method_effective": mode, "rrf_k": RRF_K, "limit": limit,
+            "candidates_after_filter": len(allowed), "query_terms": terms,
+            "keyword_ranking": [{"rank": r, "abbreviation": a, "bm25": round(s, 6)}
+                                for r, (s, a) in enumerate(kw_scored[:KEYWORD_TOP], start=1)],
+            "semantic_model": self.embeddings.model_name if sem_queries else None, "semantic_queries": sem_queries,
+            "semantic_ranking": [{"rank": r, "abbreviation": a, "similarity": round(s, 6)}
+                                 for r, (a, s) in enumerate(sem_scored, start=1)],
+            "need_queries": [{"need": n[0], "terms": n[1], "priority": n[3].value} for n in needs],
+            "fusion": [{"abbreviation": a, "rrf_sum": round(fused[a], 8), "keyword_rank": kw_rank.get(a),
+                        "semantic_rank": sem_rank.get(a), "selected": a in order}
+                       for a in sorted(fused, key=lambda x: (-fused[x], x))],
+        }
+        return SearchOutcome(mode, terms, cards, ex, notices, trace)
 
     def _coverage(self, needs, need_sem_top: list[set[str]], allowed: set[str]) -> dict[str, list[tuple[str, str]]]:
         """Je Datensatz: Informationsbedarfe (Bezeichnung, Priorität), die er laut Textindiz thematisch adressieren

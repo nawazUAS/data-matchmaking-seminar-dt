@@ -58,6 +58,12 @@ _TIME_ORDER = {
 LETTERS = "ABCDEFGHIJ"
 
 
+def _note(trace: dict | None, stage: str, members, reason: str) -> None:
+    """Hält einen verworfenen Kandidaten nur für die Aufzeichnung im Expertentest fest (ändert nichts am Ergebnis)."""
+    if trace is not None:
+        trace.setdefault("rejected", []).append({"stage": stage, "members": list(members), "reason": reason})
+
+
 class RecommendationService:
     def __init__(self, search: DatasetSearch, engine: CompatibilityEngine):
         self.search = search
@@ -70,17 +76,22 @@ class RecommendationService:
         profile: RequirementProfile,
         filters: SearchFilters | None = None,
         options: RecommendOptions | None = None,
+        trace: dict | None = None,
     ) -> RecommendationResponse:
+        """`trace` (optional) sammelt Zwischenergebnisse für die Aufzeichnung im Expertentest (DEV); es beeinflusst
+        weder Suche noch Kombinationen noch die Antwort."""
         filters = filters or SearchFilters()
         options = options or RecommendOptions()
         outcome = self.search.search(
             profile, filters, limit=options.top_datasets, method=options.search_method
         )
+        if trace is not None:
+            trace["search"] = outcome.trace
         cards = {c.abbreviation: c for c in outcome.cards}
         ids = [c.abbreviation for c in outcome.cards]
 
         primary, alts, linked = self._combinations(
-            ids, cards, profile, filters, options
+            ids, cards, profile, filters, options, trace
         )
         combos = ([primary] if primary else []) + alts
         for c in combos:
@@ -157,6 +168,7 @@ class RecommendationService:
         profile: RequirementProfile,
         filters: SearchFilters,
         options: RecommendOptions,
+        trace: dict | None = None,
     ) -> tuple[Combination | None, list[Combination], set[str]]:
         pair_cache: dict[tuple[str, str], object] = {}
 
@@ -194,6 +206,7 @@ class RecommendationService:
         if options.max_set_size >= 2:
             for a, b in combinations(ids, 2):
                 if tuple(sorted((a, b))) in self._twins:
+                    _note(trace, "pair", (a, b), "In den Katalog-Metadaten nicht unterscheidbar; wird nicht kombiniert.")
                     continue
 
                 p_info = pair(a, b)
@@ -210,6 +223,7 @@ class RecommendationService:
                 if self._time_knockout(
                     time_status, [a, b], profile, filters.assume_open_end_ongoing, is_connected
                 ):
+                    _note(trace, "pair", (a, b), "Zeitlicher Widerspruch (K.-o.): " + checks[0].detail)
                     continue
 
                 covers_a = set(cards[a].covers)
@@ -242,9 +256,11 @@ class RecommendationService:
                     )
                     if all_required_needs:
                         if not (has_comp_roles or (complementary and distinct_covers) or cards[a].category != cards[b].category or covers_a != covers_b):
+                            _note(trace, "pair", (a, b), "Keine dokumentierte Verknüpfung und keine erkennbare Ergänzung.")
                             continue
                     else:
                         if not (has_comp_roles or cards[a].category != cards[b].category or (distinct_covers and complementary)):
+                            _note(trace, "pair", (a, b), "Keine dokumentierte Verknüpfung und keine erkennbare Ergänzung.")
                             continue
                     max_steps = None
 
@@ -259,6 +275,7 @@ class RecommendationService:
                     is_connected=is_connected,
                 )
                 if combo is None:
+                    _note(trace, "pair", (a, b), "Es konnte keine Kombination aufgebaut werden.")
                     continue
 
                 # Ranking-Kriterien:
@@ -348,6 +365,7 @@ class RecommendationService:
                     if self._time_knockout(
                         time_status_3, list(members), profile, filters.assume_open_end_ongoing, is_connected_3
                     ):
+                        _note(trace, "triple", members, "Zeitlicher Widerspruch (K.-o.): " + checks_3[0].detail)
                         continue
 
                     all_covers_3 = pair_covers | c_covers
@@ -369,6 +387,7 @@ class RecommendationService:
                                 all_covers_3 - cov for cov in member_covers_3
                             )
                             if not (has_comp_roles_3 or (complementary_3 and distinct_covers_3) or len({cards[m].category for m in members}) > 1):
+                                _note(trace, "triple", members, "Keine dokumentierte Verknüpfung und keine erkennbare Ergänzung.")
                                 continue
                         max_steps_3 = None
 
@@ -383,6 +402,7 @@ class RecommendationService:
                         is_connected=is_connected_3,
                     )
                     if combo_3 is None:
+                        _note(trace, "triple", members, "Es konnte keine Kombination aufgebaut werden.")
                         continue
 
                     seen_triples.add(triple_set)
@@ -405,11 +425,13 @@ class RecommendationService:
         candidates.sort(key=lambda kc: kc[0])
         chosen: list[Combination] = []
         seen: set[frozenset[str]] = set()
+        decisions: dict[int, str] = {}  # nur Aufzeichnung: Entscheidung je Kandidat (Index in `candidates`)
 
         max_allowed = min(options.max_combinations, 1 + options.max_alternatives)
-        for _, combo in candidates:
+        for idx, (_, combo) in enumerate(candidates):
             ms = frozenset(m.abbreviation for m in combo.members)
             if ms in seen:
+                decisions[idx] = "duplicate"
                 continue
 
             # Multidimensionale Dominanz- und Redundanzprüfung:
@@ -423,12 +445,20 @@ class RecommendationService:
                     break
 
             if is_dominated:
+                decisions[idx] = "dominated"
                 continue
 
             seen.add(ms)
             chosen.append(combo)
+            decisions[idx] = "selected"
             if len(chosen) >= max_allowed:
                 break
+
+        if trace is not None:  # Rangliste aller Kandidaten mit Sortierschlüssel und Entscheidung
+            trace["candidates"] = [
+                {"rank": i + 1, "members": [m.abbreviation for m in combo.members], "kind": combo.kind,
+                 "sort_key": list(key), "decision": decisions.get(i, "not_selected_limit_reached")}
+                for i, (key, combo) in enumerate(candidates)]
 
         if chosen:
             primary = chosen[0]

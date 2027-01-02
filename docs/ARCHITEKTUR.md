@@ -128,6 +128,16 @@ Auf Mengenebene bestimmt ein minimaler Spannbaum den Join-Plan (`join_plan`); di
 
 **Ausgabe**: `primary_recommendation` (`is_primary=True`) + `alternatives`, insgesamt höchstens `min(max_combinations, 1 + max_alternatives)` (Standard: 6 bei Frontend-Option `max_combinations=6`). `combinations` ist die Verkettung beider (Kompatibilität, UI-Zähler). Treffer, die in keinem Vorschlag stehen, erscheinen in `further_datasets` mit Begründung (nicht ausgeschlossen).
 
+**Expertentest** (optional, höchstens einer von `EXPERT_TEST_MODE_DEV` / `EXPERT_TEST_MODE_FINAL`; beide aus = keine zusätzlichen Routen, keine DB; Details in der README):
+
+| Route | Zweck |
+|---|---|
+| `/api/analyze/stream`, `/api/recommend` | Unverändert, delegieren in `routes.py` an `expert_routes` (FINAL: Replay einer freigegebenen Aufzeichnung ohne LLM/Suche) bzw. `expert_dev_routes` (DEV: echter Workflow mit Aufzeichnung über die Header `X-Admin-Token` und `X-Expert-Run`); `/api/analyze`, `/api/search` → 403 |
+| `/api/expert/*` | FINAL: Session, Fall, Bewertung, Entwurf (`PUT /api/expert/draft`), Reset; Admin: Sessions und Export nur mit `X-Admin-Token` |
+| `/api/expert/dev/*` | DEV (nur Admin): Fälle, Durchläufe (Detail, Download, Freigabe, Verwerfen), FINAL-Zusammenstellung, Veröffentlichung, Versions-Download, Export |
+
+Aufzeichnungen (`backend/expert_test/recording.py`) und FINAL-Versionen liegen in SQLite (Trigger machen freigegebene Runs und veröffentlichte Versionen unveränderlich); Versionen zusätzlich als `data/expert_final/final_vNNN.json`, beim FINAL-Start per Hash abgeglichen. Das Experten-Frontend bleibt schreibgeschützt (`state.locked`).
+
 Rollen liegen nur vor, wenn das LLM sie ableiten konnte; ohne LLM zählen alle Bedarfe als zentral. Die Zuordnung Datensatz ↔ Bedarf ist ein Textindiz auf Katalogtexten, keine Variablenprüfung.
 
 ## 7. Sicherheit
@@ -138,6 +148,7 @@ Rollen liegen nur vor, wenn das LLM sie ableiten konnte; ohne LLM zählen alle B
 - Frontend baut das DOM ausschließlich über `h()`/`s()`/Textknoten (kein `innerHTML`, ein Test prüft das); externe Links nur mit `http(s)` und `rel="noopener noreferrer"`.
 - Prompt-Injection: Die Frage steht in `<forschungsfrage>`-Tags, die Ausgabe ist durch das Schema begrenzt und wird bereinigt; das LLM kann keine Verknüpfungen erzeugen.
 - Keine Nutzerverwaltung (Prototyp, keine gleichzeitigen Nutzer vorgesehen).
+- Expertentest: Admin-Funktionen nur mit `X-Admin-Token` (Header, zeitkonstanter Vergleich, in der DB nur Hashes, im Frontend nur im Speicher); Experten-Sessions per HttpOnly-Cookie; Fall- und Run-IDs erreichen nie das Experten-Frontend.
 - `context/` enthält Bundesbank-interne Interviews, steht in `.gitignore` und ist per `.vercelignore` vom Deployment ausgeschlossen.
 
 ## 8. Betrieb und Deployment

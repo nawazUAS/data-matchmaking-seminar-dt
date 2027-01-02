@@ -13,6 +13,7 @@ from ..container import Services
 from ..models.options import RecommendOptions
 from ..models.requirements import RequirementProfile
 from ..models.results import RecommendationResponse, SearchResponse
+from . import expert_dev_routes, expert_routes
 from .schemas import (
     AnalyzeRequest, CatalogOptions, HealthResponse, ProfileRequest, SearchRequest,
 )
@@ -41,7 +42,9 @@ def _options(s: Services, options: RecommendOptions) -> RecommendOptions:
 def health(request: Request) -> HealthResponse:
     s = services(request)
     return HealthResponse(
-        status="ok", developer_mode=s.settings.developer_mode, llm_configured=s.analyzer.llm_configured,
+        status="ok", developer_mode=s.settings.developer_mode, expert_test_mode=s.expert is not None or s.dev is not None,
+        expert_mode=s.settings.expert_mode,
+        llm_configured=s.analyzer.llm_configured,
         semantic_search_configured=s.embeddings.configured,
         datasets=len(s.catalog.datasets),
         mapping_pairs=sum(len(v) for v in s.catalog.graph.adj.values()) // 2)
@@ -57,6 +60,8 @@ def catalog_options(request: Request) -> CatalogOptions:
 @router.post("/analyze", response_model=RequirementProfile)
 def analyze(body: AnalyzeRequest, request: Request) -> RequirementProfile:
     s = services(request)
+    if s.expert or s.dev:
+        expert_routes.reject_direct_access()
     try:
         return s.analyzer.analyze(body.question, _analysis_method(s, body.method))
     except ValueError as exc:
@@ -70,6 +75,10 @@ def analyze_stream(body: AnalyzeRequest, request: Request) -> StreamingResponse:
     Vorschau-Zeilen sind kein Anforderungsprofil. Nur `final` ist ein vollständig validiertes Profil.
     """
     s = services(request)
+    if s.expert:
+        return expert_routes.analyze_stream(s, request)
+    if s.dev:
+        return expert_dev_routes.analyze_stream(s, request)
     method = _analysis_method(s, body.method)
 
     def lines() -> Iterator[str]:
@@ -94,6 +103,8 @@ def refresh_profile(body: ProfileRequest) -> RequirementProfile:
 @router.post("/search", response_model=SearchResponse)
 def search(body: SearchRequest, request: Request) -> SearchResponse:
     s = services(request)
+    if s.expert or s.dev:
+        expert_routes.reject_direct_access()
     options = _options(s, body.options)
     outcome = s.search.search(body.profile, body.filters, limit=options.top_datasets,
                               method=options.search_method)
@@ -104,6 +115,10 @@ def search(body: SearchRequest, request: Request) -> SearchResponse:
 @router.post("/recommend", response_model=RecommendationResponse)
 def recommend(body: SearchRequest, request: Request) -> RecommendationResponse:
     s = services(request)
+    if s.expert:
+        return expert_routes.recommend(s, request)
+    if s.dev:
+        return expert_dev_routes.recommend(s, request)
     return s.recommender.recommend(body.profile, body.filters, _options(s, body.options))
 
 

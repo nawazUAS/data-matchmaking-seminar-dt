@@ -9,3 +9,5 @@
 - `mapping.json` enthält Identifikator-Paare, keine Datensatzbeziehungen. „Dokumentierte Verknüpfungsmöglichkeit“ ≠ erfolgreicher Join; „keine erkannt“ ≠ „nicht kombinierbar“.
 - Fehlendes `end_year` = „Ende nicht dokumentiert“, nicht „laufend“.
 - Bundesbank dient nur als Anwendungsbeispiel. Ziel ist ein übertragbarer Workflow für Economics/Finance.
+- `context/` (Interviews) ist Bundesbank-intern und darf nicht außerhalb des Projekts weitergegeben werden.
+- Die Expertentest-Modi (`EXPERT_TEST_MODE_DEV`/`EXPERT_TEST_MODE_FINAL`, nie gleichzeitig) haben eigenen Code in `backend/expert_test/`, `backend/api/expert_routes.py` und `backend/api/expert_dev_routes.py` (Admin-Frontend: `frontend/js/admin.js`). DEV zeichnet den echten Workflow auf, FINAL spielt freigegebene Aufzeichnungen ohne LLM/Suche ab; Details in der README („Expertentest“). `data/expert_test_cases.json` enthält nur Fall-ID, Reihenfolge und Frage (bewusst ohne Vergleichsdaten); veröffentlichte Versionen liegen in `data/expert_final/`.
