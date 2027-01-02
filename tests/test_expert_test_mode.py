@@ -615,6 +615,12 @@ class FakeBlob:
         self.calls.append((pathname, data, kwargs))
         self.stored = data
 
+    def head_blob(self, pathname):
+        if self.error:
+            raise self.error
+        if self.stored is None:
+            raise FileNotFoundError("nicht vorhanden")
+
     def get_blob(self, pathname, access):
         if self.stored is None:
             raise FileNotFoundError("nicht vorhanden")
@@ -687,6 +693,37 @@ def test_restore_ignores_missing_or_foreign_data(tmp_path):
     assert BlobBackup(access="private", pathname="p", client=FakeBlob()).restore_if_missing(target) is False
     assert BlobBackup(access="private", pathname="p", client=FakeBlob(stored=b"<html>")).restore_if_missing(target) is False
     assert not target.exists()
+
+
+def test_backup_is_created_when_blob_is_empty_but_never_overwritten(tmp_path):
+    empty = FakeBlob()
+    assert BlobBackup(access="private", pathname="p", client=empty).create_if_absent(SQLITE_MAGIC + b"x") is True
+    assert len(empty.calls) == 1 and empty.stored.startswith(SQLITE_MAGIC)
+    existing = FakeBlob(stored=SQLITE_MAGIC + b"alt")
+    assert BlobBackup(access="private", pathname="p", client=existing).create_if_absent(SQLITE_MAGIC + b"neu") is False
+    assert existing.calls == [] and existing.stored == SQLITE_MAGIC + b"alt"
+    broken = FakeBlob(error=RuntimeError("Netz"))  # anderer Fehler als „nicht gefunden“: nie schreiben
+    assert BlobBackup(access="private", pathname="p", client=broken).create_if_absent(SQLITE_MAGIC) is False
+    assert broken.calls == []
+
+
+def test_service_start_creates_backup_only_if_blob_is_empty(tmp_path, monkeypatch):
+    from backend.expert_test import service as service_module
+
+    def build(blob):
+        monkeypatch.setattr(service_module, "BlobBackup",
+                            lambda **kw: BlobBackup(**kw, client=blob))
+        settings = Settings(expert_test_mode_final=True, expert_test_db_path=tmp_path / "db.sqlite3",
+                            expert_test_cases_path=CASES_FILE, expert_blob_enabled=True,
+                            expert_blob_access="public", expert_replay_max_gap_ms=0, expert_replay_step_delay_s=0)
+        service_module.build_expert_service(settings, llm_configured=False, semantic_search_configured=False)
+
+    empty = FakeBlob()
+    build(empty)
+    assert len(empty.calls) == 1 and empty.calls[0][2]["access"] == "public"
+    filled = FakeBlob(stored=SQLITE_MAGIC + b"alt")
+    build(filled)
+    assert filled.calls == []
 
 
 def test_blob_settings_from_environment(monkeypatch):

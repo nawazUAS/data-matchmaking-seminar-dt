@@ -301,8 +301,11 @@ class ExpertTestService:
         assert refreshed is not None
         return self.state(refreshed)
 
-    def _backup_now(self) -> None:
-        """Sichert die Datenbank in Vercel Blob (falls aktiviert); Fehler werden nur geloggt."""
+    def _backup_now(self, *, only_if_absent: bool = False) -> None:
+        """Sichert die Datenbank in Vercel Blob (falls aktiviert); Fehler werden nur geloggt.
+
+        `only_if_absent`: nur anlegen, wenn im Blob noch nichts liegt (Start), sonst überschreiben (je Bewertung).
+        """
         if self.backup is None:
             return
         try:
@@ -310,7 +313,10 @@ class ExpertTestService:
         except Exception:  # noqa: BLE001
             log.error("Abbild der Expertentest-Datenbank konnte nicht erstellt werden", exc_info=True)
             return
-        self.backup.upload(data)
+        if only_if_absent:
+            self.backup.create_if_absent(data)
+        else:
+            self.backup.upload(data)
 
     # ------------------------------------------------------------------ Export (nur mit Admin-Token)
     def admin_allowed(self, supplied: str | None) -> bool:
@@ -413,5 +419,7 @@ def build_expert_service(settings: Settings, *, llm_configured: bool,
         backup = BlobBackup(access=settings.expert_blob_access, pathname=settings.expert_blob_pathname)
     store = build_store(settings)
     import_version_files(store, settings.expert_final_dir)
-    return ExpertTestService(settings, store, {"llm_configured": llm_configured,
-                                               "semantic_search_configured": semantic_search_configured}, backup)
+    service = ExpertTestService(settings, store, {"llm_configured": llm_configured,
+                                                  "semantic_search_configured": semantic_search_configured}, backup)
+    service._backup_now(only_if_absent=True)  # liegt im Blob noch nichts, wird die Sicherung sofort angelegt
+    return service

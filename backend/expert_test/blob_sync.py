@@ -39,6 +39,18 @@ class BlobBackup:
             log.error("Sicherung der Expertentest-Datenbank in Vercel Blob fehlgeschlagen", exc_info=True)
             return False
 
+    def create_if_absent(self, data: bytes) -> bool:
+        """Legt die Sicherung an, wenn im Blob noch nichts liegt. Nur bei eindeutigem „nicht gefunden“: bei jedem
+        anderen Fehler (Netz, Zugang) wird nie geschrieben, damit eine vorhandene Sicherung nicht überschrieben wird."""
+        try:
+            self._blob().head_blob(self.pathname)
+            return False
+        except FileNotFoundError:  # `BlobNotFoundError` des SDK ist eine `FileNotFoundError`
+            return self.upload(data)
+        except Exception:  # noqa: BLE001 – Ursache nur im Log
+            log.warning("Vorhandensein der Sicherung in Vercel Blob nicht prüfbar", exc_info=True)
+            return False
+
     def download(self) -> bytes | None:
         try:
             return bytes(self._blob().get_blob(self.pathname, access=self.access).body)
